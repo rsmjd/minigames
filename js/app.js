@@ -1,4 +1,4 @@
-import { createGame, applyAction, pickSeed, minesRemaining } from './engine.js?v=2';
+import { createGame, applyAction, pickSeed, minesRemaining } from './engine.js?v=3';
 import {
   loadPrefs, savePrefs, loadSession, saveSession, clearSession, loadScore, saveScore,
   loadIdentity, saveIdentity, loadGameScore, saveGameScore,

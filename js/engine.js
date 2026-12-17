@@ -144,6 +144,7 @@ export function applyAction(state, action) {
     s.cells = s.cells.slice();
     s.hintUsed = true;
     revealHint(s);
+    checkEnd(s, action.t);
   } else if (action.type === 'tempo_esgotado') {
     if (!s.started) return s;
     s.cells = s.cells.map((c) => (c.mine ? { ...c, open: true } : c));

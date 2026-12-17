@@ -4,7 +4,7 @@
     {
       "name": "campo-minado",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8420"],
+      "runtimeArgs": ["-m", "http.server", "8420", "--bind", "127.0.0.1"],
       "port": 8420
     }
   ]

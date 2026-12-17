@@ -72,6 +72,19 @@ test('bandeira nao abre casa e dica so apos primeiro clique', () => {
   assert.strictEqual(game.cells[0].flagged, false);
 });
 
+test('dica que abre a ultima casa segura vence', () => {
+  let game = createGame({ difficulty: 'facil', width: 9, height: 9, mines: 10, seed: 3 });
+  game = applyAction(game, { type: 'abrir', x: 4, y: 4, t: 0 });
+  const last = game.cells.findIndex((c) => !c.mine && !c.open);
+  assert.ok(last >= 0);
+  // abre todas as casas seguras menos uma, para a dica so ter essa opcao.
+  game = { ...game, cells: game.cells.map((c, i) => (!c.mine && i !== last ? { ...c, open: true } : c)) };
+  game = applyAction(game, { type: 'dica', t: 5 });
+  assert.strictEqual(game.finished, true);
+  assert.strictEqual(game.win, true);
+  assert.strictEqual(game.endTime, 5);
+});
+
 test('tempo esgotado termina o jogo como derrota e revela minas', () => {
   const width = 9, height = 9, mines = 10, seed = 3, firstX = 4, firstY = 4;
   let game = createGame({ difficulty: 'facil', width, height, mines, seed });
