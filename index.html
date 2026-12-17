@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Campo Minado</title>
+<link rel="stylesheet" href="css/style.css?v=15" />
+</head>
+<body>
+<main id="app">
+
+  <div class="field lang-pill lang-switcher">
+    <select id="lang-select">
+      <option value="pt">🇧🇷 Português</option>
+      <option value="en">🇺🇸 English</option>
+    </select>
+  </div>
+
+  <section id="screen-identity" class="screen active">
+    <h1 data-i18n="hubTitle">Minigames</h1>
+    <p id="identity-greeting"></p>
+    <button id="btn-play-anon" class="primary" data-i18n="playAnon">Jogar sem identificação</button>
+    <button id="btn-login" disabled data-i18n="loginSoon">Entrar (em breve)</button>
+  </section>
+
+  <section id="screen-hub" class="screen">
+    <h1 data-i18n="hubTitle">Minigames</h1>
+    <div class="game-grid">
+      <button class="game-card" data-game="campo-minado">
+        <span class="game-card-icon">🚩</span>
+        <span class="game-card-label" data-i18n="title">Campo Minado</span>
+        <span class="game-card-best" id="best-campo-minado"></span>
+      </button>
+      <button class="game-card" data-game="snake">
+        <span class="game-card-icon">🐍</span>
+        <span class="game-card-label" data-i18n="gameSnake">Jogo da Cobrinha</span>
+        <span class="game-card-best" id="best-snake"></span>
+      </button>
+      <button class="game-card" data-game="sudoku">
+        <span class="game-card-icon">🔢</span>
+        <span class="game-card-label" data-i18n="gameSudoku">Sudoku</span>
+        <span class="game-card-best" id="best-sudoku"></span>
+      </button>
+      <button class="game-card" data-game="2048">
+        <span class="game-card-icon">🎮</span>
+        <span class="game-card-label" data-i18n="game2048">2048</span>
+        <span class="game-card-best" id="best-2048"></span>
+      </button>
+      <button class="game-card" data-game="ttt">
+        <span class="game-card-icon">❌</span>
+        <span class="game-card-label" data-i18n="gameTtt">Jogo da Velha</span>
+        <span class="game-card-best" id="best-ttt"></span>
+      </button>
+      <button class="game-card" data-game="memory">
+        <span class="game-card-icon">🍎</span>
+        <span class="game-card-label" data-i18n="gameMemory">Jogo da Memória</span>
+        <span class="game-card-best" id="best-memory"></span>
+      </button>
+    </div>
+    <nav class="bottom-nav">
+      <button class="bottom-nav-item" id="btn-hub-scoreboard"><span>🏆</span><span data-i18n="scoreboard">Placar</span></button>
+      <button class="bottom-nav-item" id="btn-hub-settings"><span>⚙️</span><span data-i18n="settings">Configurações</span></button>
+    </nav>
+  </section>
+
+  <section id="screen-snake" class="screen">
+    <header class="game-header">
+      <div class="game-header-top">
+        <button id="btn-back-snake" class="pill-btn"><span>←</span> <span data-i18n="back">Voltar</span></button>
+        <button id="btn-tutorial-snake" class="pill-btn tutorial-btn" data-i18n="help">Ajuda</button>
+      </div>
+      <div class="game-header-stats">
+        <span id="snake-score"></span>
+        <span id="snake-best"></span>
+        <span id="snake-time"></span>
+        <button id="btn-snake-restart" data-i18n="restart">Reiniciar</button>
+      </div>
+    </header>
+    <div class="mode-select" id="snake-diff-select">
+      <button class="mode-btn" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
+      <button class="mode-btn active" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
+      <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
+    </div>
+    <div class="grid-wrap">
+      <div id="snake-grid" class="grid"></div>
+    </div>
+    <div class="dpad">
+      <button id="snake-up">▲</button>
+      <div class="dpad-row">
+        <button id="snake-left">◀</button>
+        <button id="snake-right">▶</button>
+      </div>
+      <button id="snake-down">▼</button>
+    </div>
+  </section>
+
+  <section id="screen-sudoku" class="screen">
+    <header class="game-header">
+      <div class="game-header-top">
+        <button id="btn-back-sudoku" class="pill-btn"><span>←</span> <span data-i18n="back">Voltar</span></button>
+        <button id="btn-tutorial-sudoku" class="pill-btn tutorial-btn" data-i18n="help">Ajuda</button>
+      </div>
+      <div class="game-header-stats">
+        <span id="sudoku-time"></span>
+        <span id="sudoku-status"></span>
+        <button id="btn-sudoku-new" data-i18n="newPuzzle">Novo jogo</button>
+      </div>
+    </header>
+    <div class="mode-select" id="sudoku-diff-select">
+      <button class="mode-btn" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
+      <button class="mode-btn active" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
+      <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
+    </div>
+    <div id="sudoku-grid" class="sudoku-grid"></div>
+    <div id="sudoku-numpad" class="numpad"></div>
+  </section>
+
+  <section id="screen-2048" class="screen">
+    <header class="game-header">
+      <div class="game-header-top">
+        <button id="btn-back-2048" class="pill-btn"><span>←</span> <span data-i18n="back">Voltar</span></button>
+        <button id="btn-tutorial-2048" class="pill-btn tutorial-btn" data-i18n="help">Ajuda</button>
+      </div>
+      <div class="game-header-stats">
+        <span id="t2048-score"></span>
+        <span id="t2048-best"></span>
+        <button id="btn-2048-restart" data-i18n="restart">Reiniciar</button>
+      </div>
+    </header>
+    <div class="mode-select" id="t2048-diff-select">
+      <button class="mode-btn" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
+      <button class="mode-btn active" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
+      <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
+    </div>
+    <div id="t2048-grid" class="t2048-grid"></div>
+    <div class="dpad">
+      <button id="t2048-up">▲</button>
+      <div class="dpad-row">
+        <button id="t2048-left">◀</button>
+        <button id="t2048-right">▶</button>
+      </div>
+      <button id="t2048-down">▼</button>
+    </div>
+  </section>
+
+  <section id="screen-ttt" class="screen">
+    <header class="game-header">
+      <div class="game-header-top">
+        <button id="btn-back-ttt" class="pill-btn"><span>←</span> <span data-i18n="back">Voltar</span></button>
+        <button id="btn-tutorial-ttt" class="pill-btn tutorial-btn" data-i18n="help">Ajuda</button>
+      </div>
+      <div class="game-header-stats">
+        <span id="ttt-tally"></span>
+        <span id="ttt-status"></span>
+        <button id="btn-ttt-restart" data-i18n="restart">Reiniciar</button>
+      </div>
+    </header>
+    <div class="mode-select" id="ttt-diff-select">
+      <button class="mode-btn" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
+      <button class="mode-btn active" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
+      <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
+    </div>
+    <div id="ttt-grid" class="ttt-grid"></div>
+  </section>
+
+  <section id="screen-memory" class="screen">
+    <header class="game-header">
+      <div class="game-header-top">
+        <button id="btn-back-memory" class="pill-btn"><span>←</span> <span data-i18n="back">Voltar</span></button>
+        <button id="btn-tutorial-memory" class="pill-btn tutorial-btn" data-i18n="help">Ajuda</button>
+      </div>
+      <div class="game-header-stats">
+        <span id="memory-moves"></span>
+        <span id="memory-best"></span>
+        <span id="memory-time"></span>
+        <button id="btn-memory-new" data-i18n="newGame">Novo jogo</button>
+      </div>
+    </header>
+    <div class="mode-select memory-mode-select" id="memory-mode-select">
+      <button class="mode-btn active" data-mode="livre"><span>🔓</span> <span data-i18n="modeFree">Livre</span></button>
+      <button class="mode-btn" data-mode="contra_tempo"><span>⏱️</span> <span data-i18n="modeTimed">Contra o Tempo</span></button>
+    </div>
+    <div class="mode-select" id="memory-diff-select">
+      <button class="mode-btn active" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
+      <button class="mode-btn" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
+      <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
+    </div>
+    <div id="memory-grid" class="memory-grid"></div>
+  </section>
+
+  <section id="screen-start" class="screen">
+    <div class="top-bar">
+      <button id="btn-start-back" class="pill-btn"><span>←</span> <span data-i18n="back">Voltar</span></button>
+    </div>
+
+    <h1 class="banner-title" data-i18n="title">Campo Minado</h1>
+
+    <div class="mode-select" id="mode-select">
+      <button class="mode-btn active" data-mode="livre"><span>🔓</span> <span data-i18n="modeFree">Livre</span></button>
+      <button class="mode-btn" data-mode="contra_tempo"><span>⏱️</span> <span data-i18n="modeTimed">Contra o Tempo</span></button>
+    </div>
+
+    <div class="mode-select" id="difficulty-select">
+      <button class="mode-btn diff-btn" data-diff="facil"><span data-i18n="difficultyEasy">Fácil</span><span class="mode-btn-sub diff-mines-n"></span></button>
+      <button class="mode-btn diff-btn" data-diff="medio"><span data-i18n="difficultyMedium">Médio</span><span class="mode-btn-sub diff-mines-n"></span></button>
+      <button class="mode-btn diff-btn" data-diff="dificil"><span data-i18n="difficultyHard">Difícil</span><span class="mode-btn-sub diff-mines-n"></span></button>
+    </div>
+
+    <button id="btn-play" class="primary pill-btn"><span>▶</span> <span data-i18n="play">Jogar</span></button>
+
+    <div class="start-footer">
+      <button id="btn-scoreboard" class="pill-btn"><span>🏆</span> <span data-i18n="scoreboard">Placar</span></button>
+      <button id="btn-settings" class="pill-btn"><span>⚙️</span> <span data-i18n="settings">Configurações</span></button>
+    </div>
+  </section>
+
+  <section id="screen-game" class="screen">
+    <header class="game-header">
+      <div class="game-header-top">
+        <button id="btn-back-game" class="pill-btn"><span>←</span> <span data-i18n="back">Voltar</span></button>
+        <button id="btn-tutorial" class="pill-btn tutorial-btn" data-i18n="help">Ajuda</button>
+      </div>
+      <div class="game-header-stats">
+        <span id="match-indicator"></span>
+        <span id="mines-left"></span>
+        <span id="timer">0</span>
+        <button id="btn-hint" data-i18n="hint">Dica</button>
+        <button id="btn-restart" data-i18n="restart">Reiniciar</button>
+      </div>
+    </header>
+    <p class="howto-caption" data-i18n="howToPlay">Toque para abrir • Segure a casa para marcar bandeira</p>
+    <div id="grid-wrap" class="grid-wrap">
+      <div id="grid" class="grid"></div>
+    </div>
+
+    <div id="game-result-overlay" class="result-overlay">
+      <div class="result-card">
+        <h2 id="result-title"></h2>
+        <p id="result-time"></p>
+        <div class="result-actions">
+          <button id="btn-result-restart" data-i18n="restart">Reiniciar</button>
+          <button id="btn-result-next" class="primary" data-i18n="nextMatch">Próxima partida</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="tutorial-overlay" class="tutorial-overlay">
+    <div class="tutorial-card">
+      <button id="btn-tutorial-close" class="tutorial-close">✕</button>
+      <div class="tutorial-demo" id="tutorial-demo"></div>
+      <p class="tutorial-caption" id="tutorial-caption"></p>
+    </div>
+  </div>
+
+  <section id="screen-sessionend" class="screen">
+    <h2 data-i18n="sessionDone">Sessão concluída</h2>
+    <p><span data-i18n="bestTimeSession">Melhor tempo da sessão</span>: <span id="session-best-time"></span></p>
+    <button id="btn-play-again" class="primary" data-i18n="playAgain">Jogar de novo</button>
+    <button id="btn-change-difficulty" data-i18n="changeDifficulty">Trocar dificuldade</button>
+  </section>
+
+  <section id="screen-scoreboard" class="screen">
+    <h2 data-i18n="scoreboard">Placar</h2>
+    <div id="scoreboard-list"></div>
+    <button id="btn-scoreboard-back" data-i18n="back">Voltar</button>
+  </section>
+
+  <section id="screen-settings" class="screen">
+    <h2 data-i18n="settings">Configurações</h2>
+    <label class="toggle"><input type="checkbox" id="toggle-sound" /> <span data-i18n="sound">Som</span></label>
+    <label class="toggle"><input type="checkbox" id="toggle-music" /> <span data-i18n="music">Música</span></label>
+    <label class="toggle volume-row">
+      <span data-i18n="volume">Volume</span>
+      <input type="range" id="range-volume" min="0" max="100" step="5" />
+    </label>
+    <label class="toggle"><input type="checkbox" id="toggle-vibration" /> <span data-i18n="vibration">Vibração</span></label>
+    <button id="btn-settings-back" data-i18n="back">Voltar</button>
+  </section>
+
+</main>
+<script type="module" src="js/app.js?v=23"></script>
+</body>
+</html>

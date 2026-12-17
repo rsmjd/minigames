@@ -1,0 +1,1139 @@
+import { createGame, applyAction, pickSeed, minesRemaining } from './engine.js?v=2';
+import {
+  loadPrefs, savePrefs, loadSession, saveSession, clearSession, loadScore, saveScore,
+  loadIdentity, saveIdentity, loadGameScore, saveGameScore,
+} from './storage.js?v=3';
+import { setLang, t } from './i18n.js?v=2';
+import * as sfx from './sounds.js?v=4';
+import { createSnakeGame, setDirection as setSnakeDirection, step as stepSnake } from './games/snake.js';
+import { generateSudoku, setCell as setSudokuCell, isSolved as isSudokuSolved, isCellCorrect as isSudokuCellCorrect } from './games/sudoku.js';
+import { createGame2048, move as moveGame2048 } from './games/2048.js';
+import { createGame as createGameTtt, play as playTtt, aiMove as aiMoveTtt } from './games/ttt.js?v=2';
+import { createMemoryGame, flipCard, resolveMismatch, timeUp as memoryTimeUp } from './games/memory.js';
+
+const DIFFICULTIES = {
+  facil: { width: 9, height: 9, mines: 10 },
+  medio: { width: 16, height: 16, mines: 40 },
+  dificil: { width: 30, height: 16, mines: 99 },
+};
+const ORDER = ['facil', 'medio', 'dificil'];
+const LABEL_KEY = { facil: 'difficultyEasy', medio: 'difficultyMedium', dificil: 'difficultyHard' };
+const LONG_PRESS_MS = 500;
+const MOVE_THRESHOLD = 12;
+const SNAKE_SIZE = 14;
+const TIME_LIMITS = { facil: 60, medio: 180, dificil: 300 };
+const MEMORY_PAIRS = { facil: 6, medio: 8, dificil: 10 };
+const MEMORY_TIME_LIMITS = { facil: 60, medio: 90, dificil: 120 };
+const SNAKE_SPEEDS = { facil: 220, medio: 160, dificil: 100 };
+const SUDOKU_HOLES = { facil: 36, medio: 46, dificil: 56 };
+const T2048_SIZES = { facil: 5, medio: 4, dificil: 3 };
+
+const prefs = loadPrefs();
+let selectedMode = 'livre';
+let snakeDifficulty = 'medio';
+let sudokuDifficulty = 'medio';
+let t2048Difficulty = 'medio';
+let tttDifficulty = 'medio';
+let memoryMode = 'livre';
+let memoryDifficulty = 'facil';
+let selectedDifficulty = 'facil';
+let currentDifficulty = null;
+let session = null; // { difficulty, usedSeeds, matchIndex, currentGame, results }
+let cellEls = [];
+let timerInterval = null;
+
+let snakeGame = null;
+let snakeCells = [];
+let snakeTimer = null;
+let snakeStartTime = null;
+let sudokuTimer = null;
+let sudokuStartTime = null;
+let game2048 = null;
+let sudokuState = null;
+let sudokuSelected = null;
+let tttState = null;
+let memoryState = null;
+let memoryTimer = null;
+let memoryStartTime = null;
+
+const $ = (sel) => document.querySelector(sel);
+const screens = {};
+
+function showScreen(id) {
+  for (const el of Object.values(screens)) if (el.classList) el.classList.remove('active');
+  screens[id].classList.add('active');
+  if (id === 'hub') renderHubBests();
+}
+
+// re-renderiza os textos dinamicos (pontos, tempo, melhor marca) da tela ativa apos troca de idioma.
+function refreshActiveScreen() {
+  if (screens.hub.classList.contains('active')) renderHubBests();
+  else if (screens.game.classList.contains('active')) { updateHud(); updateTimerDisplay(); }
+  else if (screens.snake.classList.contains('active')) updateSnakeGrid();
+  else if (screens['2048'].classList.contains('active')) render2048();
+  else if (screens.sudoku.classList.contains('active')) { renderSudoku(); updateSudokuTime(); }
+  else if (screens.ttt.classList.contains('active')) renderTtt();
+  else if (screens.memory.classList.contains('active') && memoryState) renderMemory();
+  else if (screens.scoreboard.classList.contains('active')) renderScoreboard();
+}
+
+const MODES = ['livre', 'contra_tempo'];
+const MODE_LABEL_KEY = { livre: 'modeFree', contra_tempo: 'modeTimed' };
+const MODE_ICON = { livre: '🔓', contra_tempo: '⏱️' };
+const DIFF_SCORE_DEFAULTS = { facil: 0, medio: 0, dificil: 0 };
+const TTT_SCORE_DEFAULTS = {
+  facil: { wins: 0, losses: 0, draws: 0 },
+  medio: { wins: 0, losses: 0, draws: 0 },
+  dificil: { wins: 0, losses: 0, draws: 0 },
+};
+
+function renderHubBests() {
+  const totalWins = ORDER.reduce((sum, diff) => sum + MODES.reduce((s, m) => s + loadScore(diff, m).wins, 0), 0);
+  $('#best-campo-minado').textContent = totalWins > 0 ? `${t('wins')}: ${totalWins}` : '';
+  const snakeScore = loadGameScore('snake', DIFF_SCORE_DEFAULTS);
+  $('#best-snake').textContent = fmtBest(Math.max(snakeScore.facil, snakeScore.medio, snakeScore.dificil));
+  const t2048Score = loadGameScore('2048', DIFF_SCORE_DEFAULTS);
+  $('#best-2048').textContent = fmtBest(Math.max(t2048Score.facil, t2048Score.medio, t2048Score.dificil));
+  const sudokuScore = loadGameScore('sudoku', DIFF_SCORE_DEFAULTS);
+  const sudokuSolved = sudokuScore.facil + sudokuScore.medio + sudokuScore.dificil;
+  $('#best-sudoku').textContent = sudokuSolved > 0 ? `${t('solved')}: ${sudokuSolved}` : '';
+  const tttScore = loadGameScore('ttt', TTT_SCORE_DEFAULTS);
+  const tttWins = ORDER.reduce((sum, diff) => sum + tttScore[diff].wins, 0);
+  $('#best-ttt').textContent = tttWins > 0 ? `${t('wins')}: ${tttWins}` : '';
+  const memoryValues = MODES.flatMap((m) => {
+    const s = loadGameScore(`memory_${m}`, { facil: null, medio: null, dificil: null });
+    return [s.facil, s.medio, s.dificil];
+  }).filter((v) => v != null);
+  const memoryBest = memoryValues.sort((a, b) => a - b)[0];
+  $('#best-memory').textContent = memoryBest != null ? `${t('moves')}: ${memoryBest}` : '';
+}
+function fmtBest(best) { return best > 0 ? `${t('best')}: ${best}` : ''; }
+
+function applyTexts() {
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.title = t('title');
+}
+
+// ----- sessao -----
+function newGameForSession(sess) {
+  const cfg = DIFFICULTIES[sess.difficulty];
+  const seed = pickSeed(sess.usedSeeds);
+  sess.usedSeeds.push(seed);
+  sess.currentGame = createGame({ difficulty: sess.difficulty, width: cfg.width, height: cfg.height, mines: cfg.mines, seed });
+}
+
+function restartCurrentMatch() {
+  const cfg = DIFFICULTIES[session.difficulty];
+  const seed = session.currentGame.seed;
+  session.currentGame = createGame({ difficulty: session.difficulty, width: cfg.width, height: cfg.height, mines: cfg.mines, seed });
+}
+
+function startSession(difficulty) {
+  currentDifficulty = difficulty;
+  let sess = loadSession(difficulty);
+  if (!sess || sess.matchIndex >= 5) sess = { difficulty, usedSeeds: [], matchIndex: 0, currentGame: null, results: [] };
+  if (!sess.currentGame) newGameForSession(sess);
+  session = sess;
+  session.mode = selectedMode;
+  session.timeLimit = TIME_LIMITS[difficulty];
+  prefs.lastDifficulty = difficulty;
+  savePrefs(prefs);
+  persistSession();
+  renderGameScreen();
+  showScreen('game');
+}
+
+// retoma a partida em andamento ao fechar/reabrir a pagina (spec secao 6 e 16).
+function tryResumeSession() {
+  const diff = prefs.lastDifficulty;
+  if (!diff) return false;
+  const sess = loadSession(diff);
+  if (!sess || !sess.currentGame || sess.matchIndex >= 5) return false;
+  currentDifficulty = diff;
+  session = sess;
+  session.mode = session.mode || 'livre';
+  session.timeLimit = session.timeLimit || TIME_LIMITS[diff];
+  selectedDifficulty = diff;
+  renderGameScreen();
+  showScreen('game');
+  if (sess.currentGame.finished) showResultOverlay(sess.currentGame);
+  return true;
+}
+
+function showResultOverlay(game) {
+  const timeSeconds = Math.round((game.endTime - game.startTime) / 1000);
+  $('#result-title').textContent = game.win ? t('win') : t('lose');
+  $('#result-time').textContent = `${t('time')}: ${timeSeconds}s`;
+  $('#btn-result-next').textContent = session.matchIndex >= 5 ? t('sessionDone') : t('nextMatch');
+  $('#game-result-overlay').classList.add('show');
+  flashResult($('#grid-wrap'), game.win);
+}
+function hideResultOverlay() { $('#game-result-overlay').classList.remove('show'); }
+
+function flashResult(el, won) {
+  const cls = won ? 'flash-win' : 'flash-lose';
+  el.classList.add(cls);
+  setTimeout(() => el.classList.remove(cls), 1000);
+}
+
+function persistSession() { saveSession(currentDifficulty, session); }
+
+// ----- grid DOM -----
+function buildGrid() {
+  const grid = screens.gridEl;
+  grid.innerHTML = '';
+  grid.style.setProperty('--cols', session.currentGame.width);
+  cellEls = [];
+  const total = session.currentGame.width * session.currentGame.height;
+  for (let i = 0; i < total; i++) {
+    const el = document.createElement('div');
+    el.className = 'cell closed';
+    el.dataset.x = i % session.currentGame.width;
+    el.dataset.y = Math.floor(i / session.currentGame.width);
+    grid.appendChild(el);
+    cellEls.push(el);
+  }
+}
+
+function updateGrid() {
+  const game = session.currentGame;
+  if (!game.cells) return;
+  for (let i = 0; i < game.cells.length; i++) {
+    const c = game.cells[i];
+    const el = cellEls[i];
+    let cls = 'cell' + (c.open ? ' open' : ' closed');
+    if (c.flagged) cls += ' flagged';
+    if (c.open && c.mine) cls += ' mine';
+    if (c.hinted) cls += ' hinted';
+    el.className = cls;
+    if (c.open && c.mine) el.textContent = '💣';
+    else if (c.open && c.adjacent > 0) { el.textContent = String(c.adjacent); el.dataset.n = c.adjacent; }
+    else if (!c.open && c.flagged) el.textContent = '🚩';
+    else el.textContent = '';
+  }
+}
+
+function renderGameScreen() {
+  hideResultOverlay();
+  buildGrid();
+  updateGrid();
+  updateHud();
+  startTimer();
+  if (!tutorialSeen('campoMinado')) showTutorial('campoMinado');
+}
+
+// ----- tutorial animado (toque / segurar / arrastar) -----
+// cada showTutorial() gera um token novo; um loop so continua rodando
+// enquanto seu token for o atual, mesmo que a troca de jogo aconteca no meio de um await.
+let tutorialToken = 0;
+let currentTutorialGame = null;
+function waitTutorial(ms, myToken) {
+  return new Promise((resolve) => setTimeout(() => resolve(myToken === tutorialToken), ms));
+}
+function tutorialSeen(game) { return !!(prefs.tutorialSeen && prefs.tutorialSeen[game]); }
+function setTutorialDemo(html) { $('#tutorial-demo').innerHTML = html; }
+
+const DEMO_GRID = `
+  <div class="tutorial-grid">
+    <div class="tutorial-cell" data-i="0"></div>
+    <div class="tutorial-cell" data-i="1"></div>
+    <div class="tutorial-cell" data-i="2"></div>
+    <div class="tutorial-cell" data-i="3"></div>
+  </div>
+  <div id="tutorial-finger" class="tutorial-finger">👆</div>
+`;
+const GRID_POS = [[30, 30], [98, 30], [30, 98], [98, 98]];
+
+async function runCampoMinadoTutorial(myToken) {
+  setTutorialDemo(DEMO_GRID);
+  const cells = document.querySelectorAll('#tutorial-demo .tutorial-cell');
+  const finger = $('#tutorial-finger');
+  const caption = $('#tutorial-caption');
+  const pos = GRID_POS;
+  while (myToken === tutorialToken) {
+    cells.forEach((c) => c.classList.remove('open', 'flagged'));
+    finger.classList.remove('holding');
+    caption.textContent = t('tutorialTap');
+    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px)`;
+    if (!(await waitTutorial(700, myToken))) break;
+    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px) scale(0.8)`;
+    if (!(await waitTutorial(200, myToken))) break;
+    cells[0].classList.add('open');
+    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px)`;
+    if (!(await waitTutorial(900, myToken))) break;
+
+    caption.textContent = t('tutorialHold');
+    finger.style.transform = `translate(${pos[3][0]}px, ${pos[3][1]}px)`;
+    if (!(await waitTutorial(700, myToken))) break;
+    finger.classList.add('holding');
+    if (!(await waitTutorial(900, myToken))) break;
+    cells[3].classList.add('flagged');
+    finger.classList.remove('holding');
+    if (!(await waitTutorial(1200, myToken))) break;
+  }
+}
+
+async function runTttTutorial(myToken) {
+  setTutorialDemo(DEMO_GRID);
+  const cells = document.querySelectorAll('#tutorial-demo .tutorial-cell');
+  const finger = $('#tutorial-finger');
+  const caption = $('#tutorial-caption');
+  const pos = GRID_POS;
+  while (myToken === tutorialToken) {
+    cells.forEach((c) => { c.textContent = ''; });
+    caption.textContent = t('tutorialTapPlay');
+    finger.style.transform = `translate(${pos[1][0]}px, ${pos[1][1]}px)`;
+    if (!(await waitTutorial(700, myToken))) break;
+    finger.style.transform = `translate(${pos[1][0]}px, ${pos[1][1]}px) scale(0.8)`;
+    if (!(await waitTutorial(200, myToken))) break;
+    cells[1].textContent = '❌';
+    finger.style.transform = `translate(${pos[1][0]}px, ${pos[1][1]}px)`;
+    if (!(await waitTutorial(1400, myToken))) break;
+  }
+}
+
+async function runMemoryTutorial(myToken) {
+  setTutorialDemo(DEMO_GRID);
+  const cells = document.querySelectorAll('#tutorial-demo .tutorial-cell');
+  const finger = $('#tutorial-finger');
+  const caption = $('#tutorial-caption');
+  const pos = GRID_POS;
+  while (myToken === tutorialToken) {
+    cells.forEach((c) => { c.textContent = ''; c.classList.remove('matched'); });
+    caption.textContent = t('tutorialTapCard');
+    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px)`;
+    if (!(await waitTutorial(600, myToken))) break;
+    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px) scale(0.8)`;
+    if (!(await waitTutorial(200, myToken))) break;
+    cells[0].textContent = '🍎';
+    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px)`;
+    if (!(await waitTutorial(600, myToken))) break;
+
+    caption.textContent = t('tutorialTapMatch');
+    finger.style.transform = `translate(${pos[3][0]}px, ${pos[3][1]}px)`;
+    if (!(await waitTutorial(600, myToken))) break;
+    finger.style.transform = `translate(${pos[3][0]}px, ${pos[3][1]}px) scale(0.8)`;
+    if (!(await waitTutorial(200, myToken))) break;
+    cells[3].textContent = '🍎';
+    cells[0].classList.add('matched'); cells[3].classList.add('matched');
+    finger.style.transform = `translate(${pos[3][0]}px, ${pos[3][1]}px)`;
+    if (!(await waitTutorial(1200, myToken))) break;
+  }
+}
+
+async function run2048Tutorial(myToken) {
+  setTutorialDemo(DEMO_GRID);
+  const cells = document.querySelectorAll('#tutorial-demo .tutorial-cell');
+  const finger = $('#tutorial-finger');
+  const caption = $('#tutorial-caption');
+  const pos = GRID_POS;
+  while (myToken === tutorialToken) {
+    cells.forEach((c) => { c.textContent = ''; });
+    cells[0].textContent = '2';
+    cells[1].textContent = '2';
+    caption.textContent = t('tutorialSwipe');
+    finger.style.transform = `translate(${pos[1][0]}px, ${pos[1][1]}px)`;
+    if (!(await waitTutorial(700, myToken))) break;
+    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px)`;
+    if (!(await waitTutorial(500, myToken))) break;
+    cells[1].textContent = '';
+    cells[0].textContent = '4';
+    if (!(await waitTutorial(1400, myToken))) break;
+  }
+}
+
+const DEMO_SUDOKU = `
+  <div class="tutorial-sudoku-demo">
+    <div class="tutorial-cell" id="tutorial-sudoku-cell"></div>
+    <div class="tutorial-numpad-mini">
+      <div class="tutorial-num-btn" data-i="0">5</div>
+      <div class="tutorial-num-btn" data-i="1">7</div>
+    </div>
+  </div>
+  <div id="tutorial-finger" class="tutorial-finger">👆</div>
+`;
+async function runSudokuTutorial(myToken) {
+  setTutorialDemo(DEMO_SUDOKU);
+  const cell = $('#tutorial-sudoku-cell');
+  const numBtns = document.querySelectorAll('#tutorial-demo .tutorial-num-btn');
+  const finger = $('#tutorial-finger');
+  const caption = $('#tutorial-caption');
+  while (myToken === tutorialToken) {
+    cell.textContent = '';
+    numBtns.forEach((b) => b.classList.remove('active'));
+    caption.textContent = t('tutorialTapCell');
+    finger.style.transform = 'translate(68px, 42px)';
+    if (!(await waitTutorial(600, myToken))) break;
+    finger.style.transform = 'translate(68px, 42px) scale(0.8)';
+    if (!(await waitTutorial(200, myToken))) break;
+    finger.style.transform = 'translate(68px, 42px)';
+    if (!(await waitTutorial(500, myToken))) break;
+
+    caption.textContent = t('tutorialTapNumber');
+    finger.style.transform = 'translate(44px, 104px)';
+    if (!(await waitTutorial(600, myToken))) break;
+    finger.style.transform = 'translate(44px, 104px) scale(0.8)';
+    if (!(await waitTutorial(200, myToken))) break;
+    numBtns[0].classList.add('active');
+    cell.textContent = '5';
+    finger.style.transform = 'translate(44px, 104px)';
+    if (!(await waitTutorial(1200, myToken))) break;
+  }
+}
+
+const DEMO_DPAD = `
+  <div class="tutorial-dpad-mini">
+    <div class="tutorial-dpad-btn" data-dir="up">▲</div>
+    <div class="tutorial-dpad-mini-row">
+      <div class="tutorial-dpad-btn" data-dir="left">◀</div>
+      <div class="tutorial-dpad-btn" data-dir="right">▶</div>
+    </div>
+    <div class="tutorial-dpad-btn" data-dir="down">▼</div>
+  </div>
+  <div id="tutorial-finger" class="tutorial-finger">👆</div>
+`;
+async function runSnakeTutorial(myToken) {
+  setTutorialDemo(DEMO_DPAD);
+  const finger = $('#tutorial-finger');
+  const caption = $('#tutorial-caption');
+  const btn = (dir) => document.querySelector(`#tutorial-demo .tutorial-dpad-btn[data-dir="${dir}"]`);
+  const steps = [
+    { dir: 'right', pos: [91, 68] },
+    { dir: 'down', pos: [68, 115] },
+    { dir: 'left', pos: [45, 68] },
+    { dir: 'up', pos: [68, 21] },
+  ];
+  caption.textContent = t('tutorialArrows');
+  while (myToken === tutorialToken) {
+    for (const step of steps) {
+      if (myToken !== tutorialToken) return;
+      document.querySelectorAll('#tutorial-demo .tutorial-dpad-btn').forEach((b) => b.classList.remove('active'));
+      finger.style.transform = `translate(${step.pos[0]}px, ${step.pos[1]}px)`;
+      if (!(await waitTutorial(500, myToken))) return;
+      finger.style.transform = `translate(${step.pos[0]}px, ${step.pos[1]}px) scale(0.8)`;
+      btn(step.dir).classList.add('active');
+      if (!(await waitTutorial(300, myToken))) return;
+      finger.style.transform = `translate(${step.pos[0]}px, ${step.pos[1]}px)`;
+      if (!(await waitTutorial(300, myToken))) return;
+    }
+  }
+}
+
+const TUTORIAL_RUNNERS = {
+  campoMinado: runCampoMinadoTutorial,
+  snake: runSnakeTutorial,
+  sudoku: runSudokuTutorial,
+  t2048: run2048Tutorial,
+  ttt: runTttTutorial,
+  memory: runMemoryTutorial,
+};
+function showTutorial(game) {
+  tutorialToken += 1;
+  currentTutorialGame = game;
+  $('#tutorial-overlay').classList.add('show');
+  (TUTORIAL_RUNNERS[game] || runCampoMinadoTutorial)(tutorialToken);
+}
+function hideTutorial() {
+  tutorialToken += 1;
+  $('#tutorial-overlay').classList.remove('show');
+  if (!prefs.tutorialSeen) prefs.tutorialSeen = {};
+  if (currentTutorialGame) prefs.tutorialSeen[currentTutorialGame] = true;
+  savePrefs(prefs);
+}
+
+function updateHud() {
+  const game = session.currentGame;
+  $('#match-indicator').textContent = t('matchOf', { current: session.matchIndex + 1, total: 5 });
+  $('#mines-left').textContent = `${t('minesLeft')}: ${minesRemaining(game)}`;
+  $('#btn-hint').disabled = !game.started || game.hintUsed || game.finished;
+}
+
+function startTimer() {
+  stopTimer();
+  timerInterval = setInterval(updateTimerDisplay, 250);
+  updateTimerDisplay();
+}
+function stopTimer() { if (timerInterval) clearInterval(timerInterval); timerInterval = null; }
+function updateTimerDisplay() {
+  const game = session.currentGame;
+  let seconds = 0;
+  if (game.startTime) seconds = Math.floor(((game.endTime ?? Date.now()) - game.startTime) / 1000);
+  if (session.mode === 'contra_tempo') {
+    const remaining = Math.max(0, session.timeLimit - seconds);
+    $('#timer').textContent = `${t('time')}: ${remaining}s`;
+    if (remaining <= 0 && !game.finished) doAction({ type: 'tempo_esgotado', t: Date.now() });
+  } else {
+    $('#timer').textContent = `${t('time')}: ${seconds}s`;
+  }
+  if (game.finished) stopTimer();
+}
+
+// ----- acoes do jogador -----
+function doAction(action) {
+  const before = session.currentGame;
+  session.currentGame = applyAction(before, action);
+  const game = session.currentGame;
+
+  if (action.type === 'abrir') {
+    const cell = game.cells[action.x + action.y * game.width];
+    if (cell.mine) { sfx.playLose(); sfx.vibrate([200, 80, 200]); }
+    else if (cell.adjacent === 0) sfx.playOpenEmpty();
+    else sfx.playOpen();
+  } else if (action.type === 'bandeira') {
+    sfx.playFlag(); sfx.vibrate(30);
+  } else if (action.type === 'dica') {
+    sfx.playHint();
+  } else if (action.type === 'tempo_esgotado') {
+    sfx.playLose(); sfx.vibrate([300]);
+  }
+
+  updateGrid();
+  updateHud();
+  persistSession();
+
+  if (game.finished && !before.finished) onMatchFinished(game);
+}
+
+function onMatchFinished(game) {
+  stopTimer();
+  const timeSeconds = Math.round((game.endTime - game.startTime) / 1000);
+  session.results.push({ win: game.win, time: timeSeconds });
+  session.matchIndex += 1;
+  persistSession();
+
+  const score = loadScore(currentDifficulty, session.mode);
+  if (game.win) {
+    score.wins += 1;
+    score.streak += 1;
+    if (score.streak > score.bestStreak) score.bestStreak = score.streak;
+    if (score.bestTime == null || timeSeconds < score.bestTime) score.bestTime = timeSeconds;
+    sfx.playWin(); sfx.vibrate([100, 50, 100, 50, 100]);
+  } else {
+    score.streak = 0;
+    sfx.playLose(); sfx.vibrate([300]);
+  }
+  saveScore(currentDifficulty, session.mode, score);
+
+  showResultOverlay(game);
+}
+
+function advanceMatch() {
+  if (session.matchIndex >= 5) {
+    renderSessionEnd();
+    showScreen('sessionend');
+    return;
+  }
+  newGameForSession(session);
+  persistSession();
+  renderGameScreen();
+  showScreen('game');
+}
+
+function renderSessionEnd() {
+  const wins = session.results.filter((r) => r.win);
+  const best = wins.length ? Math.min(...wins.map((r) => r.time)) : null;
+  $('#session-best-time').textContent = best == null ? t('noTimeYet') : `${best}s`;
+}
+
+// ----- entrada no grid (mouse + toque, spec secao 5 e 8) -----
+function setupGridInput(grid) {
+  grid.addEventListener('click', (e) => {
+    const cell = e.target.closest('.cell');
+    if (cell) openCellEl(cell);
+  });
+  grid.addEventListener('contextmenu', (e) => {
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    e.preventDefault();
+    flagCellEl(cell);
+  });
+
+  let touch = null;
+  grid.addEventListener('touchstart', (e) => {
+    const cell = e.target.closest('.cell');
+    if (!cell) { touch = null; return; }
+    const t0 = e.touches[0];
+    touch = { x: t0.clientX, y: t0.clientY, time: Date.now(), el: cell, moved: false };
+  }, { passive: true });
+
+  grid.addEventListener('touchmove', (e) => {
+    if (!touch) return;
+    const t0 = e.touches[0];
+    if (Math.hypot(t0.clientX - touch.x, t0.clientY - touch.y) > MOVE_THRESHOLD) touch.moved = true;
+  }, { passive: true });
+
+  grid.addEventListener('touchend', (e) => {
+    if (!touch || touch.moved) { touch = null; return; }
+    const duration = Date.now() - touch.time;
+    e.preventDefault();
+    if (duration >= LONG_PRESS_MS) flagCellEl(touch.el);
+    else openCellEl(touch.el);
+    touch = null;
+  });
+}
+
+function openCellEl(el) {
+  const game = session.currentGame;
+  if (game.finished) return;
+  const x = Number(el.dataset.x), y = Number(el.dataset.y);
+  if (game.cells && game.cells[x + y * game.width].flagged) return;
+  doAction({ type: 'abrir', x, y, t: Date.now() });
+}
+function flagCellEl(el) {
+  const game = session.currentGame;
+  if (game.finished || !game.started) return;
+  const x = Number(el.dataset.x), y = Number(el.dataset.y);
+  doAction({ type: 'bandeira', x, y, t: Date.now() });
+}
+
+// ----- cobrinha -----
+function buildSnakeGrid() {
+  const grid = $('#snake-grid');
+  grid.innerHTML = '';
+  grid.style.setProperty('--cols', SNAKE_SIZE);
+  snakeCells = [];
+  for (let i = 0; i < SNAKE_SIZE * SNAKE_SIZE; i++) {
+    const el = document.createElement('div');
+    el.className = 'cell open';
+    grid.appendChild(el);
+    snakeCells.push(el);
+  }
+}
+function updateSnakeGrid() {
+  snakeCells.forEach((el) => { el.className = 'cell open'; });
+  const foodIdx = snakeGame.food.x + snakeGame.food.y * SNAKE_SIZE;
+  snakeCells[foodIdx].className = 'cell open food';
+  snakeGame.snake.forEach((s, i) => {
+    const idx = s.x + s.y * SNAKE_SIZE;
+    snakeCells[idx].className = 'cell open ' + (i === 0 ? 'snake-head' : 'snake-body');
+  });
+  $('#snake-score').textContent = `${t('score')}: ${snakeGame.score}`;
+  $('#snake-best').textContent = `${t('best')}: ${loadGameScore('snake', DIFF_SCORE_DEFAULTS)[snakeDifficulty]}`;
+  const seconds = snakeStartTime ? Math.floor((Date.now() - snakeStartTime) / 1000) : 0;
+  $('#snake-time').textContent = `${t('time')}: ${seconds}s`;
+}
+function stopSnakeTimer() { if (snakeTimer) clearInterval(snakeTimer); snakeTimer = null; }
+function startSnake() {
+  snakeGame = createSnakeGame(SNAKE_SIZE, SNAKE_SIZE);
+  snakeGame.dir = { x: 0, y: 0 };
+  snakeStartTime = null;
+  buildSnakeGrid();
+  updateSnakeGrid();
+  stopSnakeTimer();
+  if (!tutorialSeen('snake')) showTutorial('snake');
+}
+function snakeTick() {
+  snakeGame = stepSnake(snakeGame);
+  updateSnakeGrid();
+  if (snakeGame.gameOver) {
+    stopSnakeTimer();
+    sfx.playLose(); sfx.vibrate([200, 80, 200]);
+    flashResult($('#snake-grid').closest('.grid-wrap'), false);
+    const score = loadGameScore('snake', DIFF_SCORE_DEFAULTS);
+    if (snakeGame.score > score[snakeDifficulty]) { score[snakeDifficulty] = snakeGame.score; saveGameScore('snake', score); }
+    updateSnakeGrid();
+  }
+}
+function setSnakeDir(dir) {
+  snakeGame = setSnakeDirection(snakeGame, dir);
+  if (!snakeStartTime) snakeStartTime = Date.now();
+  if (!snakeTimer && !snakeGame.gameOver) snakeTimer = setInterval(snakeTick, SNAKE_SPEEDS[snakeDifficulty]);
+}
+
+// ----- 2048 -----
+function render2048() {
+  const grid = $('#t2048-grid');
+  grid.innerHTML = '';
+  grid.style.gridTemplateColumns = `repeat(${game2048.size}, 60px)`;
+  game2048.grid.forEach((row) => row.forEach((v) => {
+    const el = document.createElement('div');
+    el.className = 't2048-cell';
+    if (v) { el.dataset.v = v; el.textContent = v; }
+    grid.appendChild(el);
+  }));
+  $('#t2048-score').textContent = `${t('score')}: ${game2048.score}`;
+  const best = Math.max(loadGameScore('2048', DIFF_SCORE_DEFAULTS)[t2048Difficulty], game2048.score);
+  $('#t2048-best').textContent = `${t('best')}: ${best}`;
+}
+function start2048() {
+  game2048 = createGame2048(T2048_SIZES[t2048Difficulty]);
+  render2048();
+  if (!tutorialSeen('t2048')) showTutorial('t2048');
+}
+function move2048(dir) {
+  game2048 = moveGame2048(game2048, dir);
+  render2048();
+  if (game2048.gameOver) {
+    sfx.playLose();
+    flashResult($('#t2048-grid'), false);
+    const score = loadGameScore('2048', DIFF_SCORE_DEFAULTS);
+    if (game2048.score > score[t2048Difficulty]) { score[t2048Difficulty] = game2048.score; saveGameScore('2048', score); }
+  } else if (game2048.won) {
+    sfx.playWin();
+    flashResult($('#t2048-grid'), true);
+  }
+}
+
+// ----- sudoku -----
+function buildSudokuGrid() {
+  const grid = $('#sudoku-grid');
+  grid.innerHTML = '';
+  for (let r = 0; r < 9; r++) {
+    for (let c = 0; c < 9; c++) {
+      const el = document.createElement('div');
+      el.className = 'sudoku-cell';
+      if ((c + 1) % 3 === 0 && c !== 8) el.classList.add('block-r');
+      if ((r + 1) % 3 === 0 && r !== 8) el.classList.add('block-b');
+      el.addEventListener('click', () => selectSudokuCell(r, c));
+      grid.appendChild(el);
+    }
+  }
+}
+function renderSudoku() {
+  const cells = $('#sudoku-grid').children;
+  for (let i = 0; i < 81; i++) {
+    const r = Math.floor(i / 9), c = i % 9;
+    const el = cells[i];
+    const val = sudokuState.puzzle[r][c];
+    el.textContent = val || '';
+    el.classList.toggle('given', sudokuState.given[r][c]);
+    el.classList.toggle('wrong', val !== 0 && !sudokuState.given[r][c] && !isSudokuCellCorrect(sudokuState, r, c));
+    el.classList.toggle('selected', !!sudokuSelected && sudokuSelected.r === r && sudokuSelected.c === c);
+  }
+  $('#sudoku-status').textContent = isSudokuSolved(sudokuState) ? t('solved') : '';
+}
+function selectSudokuCell(r, c) {
+  if (sudokuState.given[r][c]) return;
+  sudokuSelected = { r, c };
+  renderSudoku();
+}
+function stopSudokuTimer() { if (sudokuTimer) clearInterval(sudokuTimer); sudokuTimer = null; }
+function updateSudokuTime() {
+  const seconds = sudokuStartTime ? Math.floor((Date.now() - sudokuStartTime) / 1000) : 0;
+  $('#sudoku-time').textContent = `${t('time')}: ${seconds}s`;
+}
+function startSudoku() {
+  sudokuState = generateSudoku(Math.floor(Math.random() * 1e9), SUDOKU_HOLES[sudokuDifficulty]);
+  sudokuSelected = null;
+  renderSudoku();
+  sudokuStartTime = Date.now();
+  stopSudokuTimer();
+  sudokuTimer = setInterval(updateSudokuTime, 500);
+  updateSudokuTime();
+  if (!tutorialSeen('sudoku')) showTutorial('sudoku');
+}
+function setSudokuNumber(n) {
+  if (!sudokuSelected) return;
+  sudokuState = setSudokuCell(sudokuState, sudokuSelected.r, sudokuSelected.c, n);
+  renderSudoku();
+  if (isSudokuSolved(sudokuState)) {
+    stopSudokuTimer();
+    sfx.playWin();
+    flashResult($('#sudoku-grid'), true);
+    const score = loadGameScore('sudoku', DIFF_SCORE_DEFAULTS);
+    score[sudokuDifficulty] += 1;
+    saveGameScore('sudoku', score);
+  }
+}
+
+// ----- jogo da velha -----
+function buildTttGrid() {
+  const grid = $('#ttt-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const el = document.createElement('div');
+    el.className = 'ttt-cell';
+    el.addEventListener('click', () => tttClick(i));
+    grid.appendChild(el);
+  }
+}
+function renderTtt() {
+  const cells = $('#ttt-grid').children;
+  tttState.board.forEach((v, i) => {
+    cells[i].textContent = v || '';
+    if (v) cells[i].dataset.v = v; else delete cells[i].dataset.v;
+  });
+  let status = '';
+  if (tttState.winner) status = tttState.winner === 'X' ? t('youWin') : t('youLose');
+  else if (tttState.draw) status = t('draw');
+  $('#ttt-status').textContent = status;
+  const s = loadGameScore('ttt', TTT_SCORE_DEFAULTS)[tttDifficulty];
+  $('#ttt-tally').textContent = `${t('wins')}: ${s.wins} ${t('losses')}: ${s.losses} ${t('draws')}: ${s.draws}`;
+}
+function startTtt() {
+  tttState = createGameTtt();
+  renderTtt();
+  if (!tutorialSeen('ttt')) showTutorial('ttt');
+}
+function finishTttIfOver() {
+  if (!tttState.winner && !tttState.draw) return;
+  const score = loadGameScore('ttt', TTT_SCORE_DEFAULTS);
+  const s = score[tttDifficulty];
+  if (tttState.winner === 'X') { s.wins += 1; sfx.playWin(); flashResult($('#ttt-grid'), true); }
+  else if (tttState.winner === 'O') { s.losses += 1; sfx.playLose(); flashResult($('#ttt-grid'), false); }
+  else { s.draws += 1; }
+  saveGameScore('ttt', score);
+}
+function tttClick(i) {
+  if (tttState.winner || tttState.draw || tttState.turn !== 'X') return;
+  tttState = playTtt(tttState, i);
+  renderTtt();
+  if (!tttState.winner && !tttState.draw) {
+    setTimeout(() => {
+      tttState = aiMoveTtt(tttState, 'O', tttDifficulty);
+      renderTtt();
+      finishTttIfOver();
+    }, 200);
+  } else {
+    finishTttIfOver();
+  }
+}
+
+// ----- jogo da memoria -----
+function buildMemoryGrid() {
+  const grid = $('#memory-grid');
+  grid.innerHTML = '';
+  memoryState.cards.forEach((_, i) => {
+    const el = document.createElement('div');
+    el.className = 'memory-card';
+    el.addEventListener('click', () => clickMemoryCard(i));
+    grid.appendChild(el);
+  });
+}
+function renderMemory() {
+  const cells = $('#memory-grid').children;
+  memoryState.cards.forEach((card, i) => {
+    const el = cells[i];
+    const faceUp = card.matched || memoryState.revealed.includes(i);
+    el.textContent = faceUp ? card.symbol : '';
+    el.classList.toggle('matched', card.matched);
+    el.classList.toggle('revealed', faceUp && !card.matched);
+  });
+  $('#memory-moves').textContent = `${t('moves')}: ${memoryState.moves}`;
+  if (memoryState.finished && memoryState.win) {
+    stopMemoryTimer();
+    const score = loadGameScore(`memory_${memoryMode}`, { facil: null, medio: null, dificil: null });
+    if (score[memoryDifficulty] == null || memoryState.moves < score[memoryDifficulty]) score[memoryDifficulty] = memoryState.moves;
+    saveGameScore(`memory_${memoryMode}`, score);
+    sfx.playWin();
+    flashResult($('#memory-grid'), true);
+  } else if (memoryState.finished) {
+    stopMemoryTimer();
+    sfx.playLose();
+    flashResult($('#memory-grid'), false);
+  }
+  updateMemoryBest();
+}
+function updateMemoryBest() {
+  const score = loadGameScore(`memory_${memoryMode}`, { facil: null, medio: null, dificil: null });
+  const best = score[memoryDifficulty];
+  $('#memory-best').textContent = best != null ? `${t('best')}: ${best}` : '';
+}
+function stopMemoryTimer() { if (memoryTimer) clearInterval(memoryTimer); memoryTimer = null; }
+function updateMemoryTime() {
+  const seconds = memoryStartTime ? Math.floor((Date.now() - memoryStartTime) / 1000) : 0;
+  if (memoryMode === 'contra_tempo') {
+    const remaining = Math.max(0, MEMORY_TIME_LIMITS[memoryDifficulty] - seconds);
+    $('#memory-time').textContent = `${t('time')}: ${remaining}s`;
+    if (remaining <= 0 && !memoryState.finished) {
+      memoryState = memoryTimeUp(memoryState);
+      renderMemory();
+    }
+  } else {
+    $('#memory-time').textContent = `${t('time')}: ${seconds}s`;
+  }
+}
+function startMemory() {
+  memoryState = createMemoryGame(MEMORY_PAIRS[memoryDifficulty], Math.floor(Math.random() * 1e9));
+  buildMemoryGrid();
+  renderMemory();
+  memoryStartTime = Date.now();
+  stopMemoryTimer();
+  memoryTimer = setInterval(updateMemoryTime, 500);
+  updateMemoryTime();
+  if (!tutorialSeen('memory')) showTutorial('memory');
+}
+function clickMemoryCard(i) {
+  if (memoryState.locked || memoryState.finished) return;
+  memoryState = flipCard(memoryState, i);
+  renderMemory();
+  if (memoryState.locked) {
+    setTimeout(() => { memoryState = resolveMismatch(memoryState); renderMemory(); }, 700);
+  }
+}
+
+// ----- placar -----
+const DIFF_MEDAL = { facil: '🥉', medio: '🥈', dificil: '🥇' };
+
+function diffPill(diff, value, sub) {
+  return `
+    <div class="score-diff-pill" data-diff="${diff}">
+      <span class="score-medal">${DIFF_MEDAL[diff]}</span>
+      <span class="score-diff-name">${t(LABEL_KEY[diff])}</span>
+      <span class="score-diff-value">${value}</span>
+      ${sub ? `<span class="score-diff-sub">${sub}</span>` : ''}
+    </div>`;
+}
+function scoreModeSection(mode, pillsHtml) {
+  return `
+    <div class="score-mode-section">
+      <h4 class="score-mode-title">${MODE_ICON[mode]} ${t(MODE_LABEL_KEY[mode])}</h4>
+      <div class="score-diff-row">${pillsHtml}</div>
+    </div>`;
+}
+function scoreGameCard(icon, title, bodyHtml) {
+  return `
+    <div class="score-game-card">
+      <div class="score-game-head"><span class="score-game-icon">${icon}</span><h3>${title}</h3></div>
+      ${bodyHtml}
+    </div>`;
+}
+
+function renderScoreboard() {
+  const list = $('#scoreboard-list');
+
+  const minesBody = MODES.map((mode) => {
+    const pills = ORDER.map((diff) => {
+      const score = loadScore(diff, mode);
+      const bestTime = score.bestTime == null ? t('noTimeYet') : `${score.bestTime}s`;
+      return diffPill(diff, score.wins, `${bestTime} · 🔥${score.bestStreak}`);
+    }).join('');
+    return scoreModeSection(mode, pills);
+  }).join('');
+
+  const snakeScore = loadGameScore('snake', DIFF_SCORE_DEFAULTS);
+  const snakePills = ORDER.map((diff) => diffPill(diff, snakeScore[diff])).join('');
+
+  const t2048Score = loadGameScore('2048', DIFF_SCORE_DEFAULTS);
+  const t2048Pills = ORDER.map((diff) => diffPill(diff, t2048Score[diff])).join('');
+
+  const sudokuScore = loadGameScore('sudoku', DIFF_SCORE_DEFAULTS);
+  const sudokuPills = ORDER.map((diff) => diffPill(diff, sudokuScore[diff])).join('');
+
+  const tttScore = loadGameScore('ttt', TTT_SCORE_DEFAULTS);
+  const tttPills = ORDER.map((diff) => {
+    const s = tttScore[diff];
+    return diffPill(diff, s.wins, `${s.draws}E ${s.losses}D`);
+  }).join('');
+
+  const memoryBody = MODES.map((mode) => {
+    const score = loadGameScore(`memory_${mode}`, { facil: null, medio: null, dificil: null });
+    const pills = ORDER.map((diff) => diffPill(diff, score[diff] ?? t('noTimeYet'))).join('');
+    return scoreModeSection(mode, pills);
+  }).join('');
+
+  list.innerHTML = [
+    scoreGameCard('🚩', t('title'), minesBody),
+    scoreGameCard('🐍', t('gameSnake'), `<div class="score-diff-row">${snakePills}</div>`),
+    scoreGameCard('🎮', t('game2048'), `<div class="score-diff-row">${t2048Pills}</div>`),
+    scoreGameCard('🔢', t('gameSudoku'), `<div class="score-diff-row">${sudokuPills}</div>`),
+    scoreGameCard('❌', t('gameTtt'), `<div class="score-diff-row">${tttPills}</div>`),
+    scoreGameCard('🍎', t('gameMemory'), memoryBody),
+  ].join('');
+}
+
+// ----- configuracoes -----
+function applyPrefsToUI() {
+  if (prefs.volume == null) prefs.volume = 0.7;
+  $('#toggle-sound').checked = prefs.sound;
+  $('#toggle-music').checked = prefs.music;
+  $('#toggle-vibration').checked = prefs.vibration;
+  $('#lang-select').value = prefs.lang;
+  $('#range-volume').value = Math.round(prefs.volume * 100);
+  sfx.setSoundEnabled(prefs.sound);
+  sfx.setVibrationEnabled(prefs.vibration);
+  sfx.setVolume(prefs.volume);
+  sfx.setMusicEnabled(prefs.music);
+}
+
+// ----- init -----
+async function init() {
+  screens.identity = $('#screen-identity');
+  screens.hub = $('#screen-hub');
+  screens.start = $('#screen-start');
+  screens.game = $('#screen-game');
+  screens.sessionend = $('#screen-sessionend');
+  screens.scoreboard = $('#screen-scoreboard');
+  screens.settings = $('#screen-settings');
+  screens.gridEl = $('#grid');
+  screens.snake = $('#screen-snake');
+  screens.sudoku = $('#screen-sudoku');
+  screens['2048'] = $('#screen-2048');
+  screens.ttt = $('#screen-ttt');
+  screens.memory = $('#screen-memory');
+
+  await setLang(prefs.lang);
+  applyTexts();
+  applyPrefsToUI();
+
+  document.querySelectorAll('.diff-btn').forEach((btn) => {
+    const mines = DIFFICULTIES[btn.dataset.diff].mines;
+    btn.querySelector('.diff-mines-n').textContent = `${mines} ${t('minesLabel')}`;
+    btn.classList.toggle('active', btn.dataset.diff === selectedDifficulty);
+    btn.addEventListener('click', () => {
+      selectedDifficulty = btn.dataset.diff;
+      document.querySelectorAll('.diff-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+
+  $('#btn-play').addEventListener('click', () => startSession(selectedDifficulty));
+  document.querySelectorAll('#mode-select .mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      selectedMode = btn.dataset.mode;
+      document.querySelectorAll('#mode-select .mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+    });
+  });
+  document.querySelectorAll('#memory-mode-select .mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      memoryMode = btn.dataset.mode;
+      document.querySelectorAll('#memory-mode-select .mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      startMemory();
+    });
+  });
+  document.querySelectorAll('#memory-diff-select .mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      memoryDifficulty = btn.dataset.diff;
+      document.querySelectorAll('#memory-diff-select .mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      startMemory();
+    });
+  });
+  document.querySelectorAll('#snake-diff-select .mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      snakeDifficulty = btn.dataset.diff;
+      document.querySelectorAll('#snake-diff-select .mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      startSnake();
+    });
+  });
+  document.querySelectorAll('#sudoku-diff-select .mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sudokuDifficulty = btn.dataset.diff;
+      document.querySelectorAll('#sudoku-diff-select .mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      startSudoku();
+    });
+  });
+  document.querySelectorAll('#t2048-diff-select .mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      t2048Difficulty = btn.dataset.diff;
+      document.querySelectorAll('#t2048-diff-select .mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      start2048();
+    });
+  });
+  document.querySelectorAll('#ttt-diff-select .mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      tttDifficulty = btn.dataset.diff;
+      document.querySelectorAll('#ttt-diff-select .mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      startTtt();
+    });
+  });
+  $('#btn-scoreboard').addEventListener('click', () => { renderScoreboard(); showScreen('scoreboard'); });
+  let settingsReturn = 'start';
+  $('#btn-settings').addEventListener('click', () => { settingsReturn = 'start'; showScreen('settings'); });
+  $('#btn-hub-settings').addEventListener('click', () => { settingsReturn = 'hub'; showScreen('settings'); });
+  $('#btn-scoreboard-back').addEventListener('click', () => showScreen('hub'));
+  $('#btn-settings-back').addEventListener('click', () => showScreen(settingsReturn));
+  $('#btn-back-game').addEventListener('click', () => { stopTimer(); showScreen('start'); });
+  $('#btn-tutorial').addEventListener('click', () => showTutorial('campoMinado'));
+  $('#btn-tutorial-snake').addEventListener('click', () => showTutorial('snake'));
+  $('#btn-tutorial-sudoku').addEventListener('click', () => showTutorial('sudoku'));
+  $('#btn-tutorial-2048').addEventListener('click', () => showTutorial('t2048'));
+  $('#btn-tutorial-ttt').addEventListener('click', () => showTutorial('ttt'));
+  $('#btn-tutorial-memory').addEventListener('click', () => showTutorial('memory'));
+  $('#btn-tutorial-close').addEventListener('click', hideTutorial);
+  $('#btn-start-back').addEventListener('click', () => showScreen('hub'));
+
+  $('#btn-play-anon').addEventListener('click', () => {
+    saveIdentity({ mode: 'anon', id: 'anon-' + Math.random().toString(36).slice(2) });
+    if (!tryResumeSession()) showScreen('hub');
+  });
+
+  document.querySelectorAll('.game-card[data-game]').forEach((card) => {
+    card.addEventListener('click', () => {
+      const game = card.dataset.game;
+      if (game === 'campo-minado') showScreen('start');
+      else if (game === 'snake') { startSnake(); showScreen('snake'); }
+      else if (game === 'sudoku') { startSudoku(); showScreen('sudoku'); }
+      else if (game === '2048') { start2048(); showScreen('2048'); }
+      else if (game === 'ttt') { startTtt(); showScreen('ttt'); }
+      else if (game === 'memory') { startMemory(); showScreen('memory'); }
+    });
+  });
+  $('#btn-hub-scoreboard').addEventListener('click', () => { renderScoreboard(); showScreen('scoreboard'); });
+
+  buildSudokuGrid();
+  buildTttGrid();
+  for (let n = 1; n <= 9; n++) {
+    const b = document.createElement('button');
+    b.textContent = n;
+    b.addEventListener('click', () => setSudokuNumber(n));
+    $('#sudoku-numpad').appendChild(b);
+  }
+  const eraseBtn = document.createElement('button');
+  eraseBtn.textContent = '⌫';
+  eraseBtn.addEventListener('click', () => setSudokuNumber(0));
+  $('#sudoku-numpad').appendChild(eraseBtn);
+
+  $('#btn-back-snake').addEventListener('click', () => { stopSnakeTimer(); showScreen('hub'); });
+  $('#btn-snake-restart').addEventListener('click', startSnake);
+  $('#snake-up').addEventListener('click', () => setSnakeDir({ x: 0, y: -1 }));
+  $('#snake-down').addEventListener('click', () => setSnakeDir({ x: 0, y: 1 }));
+  $('#snake-left').addEventListener('click', () => setSnakeDir({ x: -1, y: 0 }));
+  $('#snake-right').addEventListener('click', () => setSnakeDir({ x: 1, y: 0 }));
+
+  $('#btn-back-2048').addEventListener('click', () => showScreen('hub'));
+  $('#btn-2048-restart').addEventListener('click', start2048);
+  $('#t2048-up').addEventListener('click', () => move2048('up'));
+  $('#t2048-down').addEventListener('click', () => move2048('down'));
+  $('#t2048-left').addEventListener('click', () => move2048('left'));
+  $('#t2048-right').addEventListener('click', () => move2048('right'));
+
+  $('#btn-back-sudoku').addEventListener('click', () => { stopSudokuTimer(); showScreen('hub'); });
+  $('#btn-sudoku-new').addEventListener('click', startSudoku);
+
+  $('#btn-back-ttt').addEventListener('click', () => showScreen('hub'));
+  $('#btn-ttt-restart').addEventListener('click', startTtt);
+  $('#btn-back-memory').addEventListener('click', () => { stopMemoryTimer(); showScreen('hub'); });
+  $('#btn-memory-new').addEventListener('click', startMemory);
+
+  document.addEventListener('keydown', (e) => {
+    if (screens.snake.classList.contains('active')) {
+      if (e.key === 'ArrowUp') setSnakeDir({ x: 0, y: -1 });
+      else if (e.key === 'ArrowDown') setSnakeDir({ x: 0, y: 1 });
+      else if (e.key === 'ArrowLeft') setSnakeDir({ x: -1, y: 0 });
+      else if (e.key === 'ArrowRight') setSnakeDir({ x: 1, y: 0 });
+    } else if (screens['2048'].classList.contains('active')) {
+      if (e.key === 'ArrowUp') move2048('up');
+      else if (e.key === 'ArrowDown') move2048('down');
+      else if (e.key === 'ArrowLeft') move2048('left');
+      else if (e.key === 'ArrowRight') move2048('right');
+    }
+  });
+
+  $('#btn-hint').addEventListener('click', () => doAction({ type: 'dica' }));
+  $('#btn-restart').addEventListener('click', () => { restartCurrentMatch(); persistSession(); renderGameScreen(); });
+  $('#btn-result-restart').addEventListener('click', () => { hideResultOverlay(); restartCurrentMatch(); persistSession(); renderGameScreen(); });
+  $('#btn-result-next').addEventListener('click', () => { hideResultOverlay(); advanceMatch(); });
+  $('#btn-play-again').addEventListener('click', () => { clearSession(currentDifficulty); startSession(currentDifficulty); });
+  $('#btn-change-difficulty').addEventListener('click', () => showScreen('start'));
+
+  $('#toggle-sound').addEventListener('change', (e) => { prefs.sound = e.target.checked; sfx.setSoundEnabled(prefs.sound); savePrefs(prefs); });
+  $('#toggle-music').addEventListener('change', (e) => { prefs.music = e.target.checked; sfx.setMusicEnabled(prefs.music); savePrefs(prefs); });
+  $('#toggle-vibration').addEventListener('change', (e) => { prefs.vibration = e.target.checked; sfx.setVibrationEnabled(prefs.vibration); savePrefs(prefs); });
+  $('#range-volume').addEventListener('input', (e) => {
+    prefs.volume = Number(e.target.value) / 100;
+    sfx.setVolume(prefs.volume);
+    savePrefs(prefs);
+  });
+  $('#lang-select').addEventListener('change', async (e) => {
+    prefs.lang = e.target.value;
+    savePrefs(prefs);
+    await setLang(prefs.lang);
+    applyTexts();
+    refreshActiveScreen();
+  });
+
+  setupGridInput(screens.gridEl);
+  if (!loadIdentity()) showScreen('identity');
+  else if (!tryResumeSession()) showScreen('hub');
+}
+
+init();
