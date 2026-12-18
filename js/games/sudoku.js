@@ -6,15 +6,19 @@ export function generateSudoku(seed, holes = 45) {
   const solution = Array.from({ length: 9 }, () => Array(9).fill(0));
   solve(solution, rand);
 
+  // remove casas em ordem aleatoria, mas so se o puzzle continuar com UMA solucao
+  // (senao uma solucao valida do jogador poderia ser marcada como errada).
   const puzzle = solution.map((row) => row.slice());
+  const order = shuffle(Array.from({ length: 81 }, (_, i) => i), rand);
   let removed = 0;
-  let guard = 0;
-  while (removed < holes && guard < 2000) {
-    guard++;
-    const r = Math.floor(rand() * 9), c = Math.floor(rand() * 9);
-    if (puzzle[r][c] !== 0) { puzzle[r][c] = 0; removed++; }
+  for (const i of order) {
+    if (removed >= holes) break;
+    const r = Math.floor(i / 9), c = i % 9;
+    const keep = puzzle[r][c];
+    puzzle[r][c] = 0;
+    if (countSolutions(puzzle, 2) === 1) removed++;
+    else puzzle[r][c] = keep;
   }
-
   return { puzzle, solution, given: puzzle.map((row) => row.map((v) => v !== 0)) };
 }
 
@@ -34,6 +38,37 @@ function solve(board, rand) {
     }
   }
   return true;
+}
+
+// conta solucoes (ate `limit`) escolhendo sempre a casa com menos candidatos
+export function countSolutions(grid, limit = 2) {
+  const b = grid.map((row) => row.slice());
+  let count = 0;
+  function candidates(r, c) {
+    const out = [];
+    for (let n = 1; n <= 9; n++) if (isValid(b, r, c, n)) out.push(n);
+    return out;
+  }
+  function go() {
+    let best = null, bestCands = null;
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        if (b[r][c] !== 0) continue;
+        const cands = candidates(r, c);
+        if (cands.length === 0) return;
+        if (!bestCands || cands.length < bestCands.length) { best = [r, c]; bestCands = cands; }
+      }
+    }
+    if (!best) { count++; return; }
+    for (const n of bestCands) {
+      b[best[0]][best[1]] = n;
+      go();
+      b[best[0]][best[1]] = 0;
+      if (count >= limit) return;
+    }
+  }
+  go();
+  return count;
 }
 
 function shuffle(arr, rand) {

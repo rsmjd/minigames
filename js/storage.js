@@ -1,12 +1,15 @@
 // Persistencia por interface (spec secao 14): hoje localStorage, trocavel depois sem mexer no jogo.
 const PREFIX = 'cm.';
 
+// devolve copia do padrao: quem recebe pode alterar o objeto sem contaminar a constante compartilhada.
+function copyOf(v) { return v === null || typeof v !== 'object' ? v : JSON.parse(JSON.stringify(v)); }
+
 function load(key, fallback) {
   try {
     const raw = localStorage.getItem(PREFIX + key);
-    return raw ? JSON.parse(raw) : fallback;
+    return raw ? JSON.parse(raw) : copyOf(fallback);
   } catch {
-    return fallback;
+    return copyOf(fallback);
   }
 }
 

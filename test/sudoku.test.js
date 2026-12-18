@@ -1,5 +1,5 @@
 import assert from 'node:assert';
-import { generateSudoku, setCell, isSolved, isCellCorrect } from '../js/games/sudoku.js';
+import { generateSudoku, setCell, isSolved, isCellCorrect, countSolutions } from '../js/games/sudoku.js';
 
 let passed = 0;
 function test(name, fn) { fn(); passed++; console.log('ok -', name); }
@@ -56,3 +56,12 @@ test('isCellCorrect detecta valor errado', () => {
 });
 
 console.log(`${passed} testes passaram`);
+
+test('puzzles gerados tem solucao unica em todas as dificuldades', () => {
+  for (const holes of [36, 46, 56]) {
+    for (let seed = 1; seed <= 5; seed++) {
+      const g = generateSudoku(seed * 101, holes);
+      assert.equal(countSolutions(g.puzzle, 2), 1);
+    }
+  }
+});

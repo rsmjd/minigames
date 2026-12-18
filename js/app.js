@@ -2,11 +2,11 @@ import { createGame, applyAction, pickSeed, minesRemaining } from './engine.js?v
 import {
   loadPrefs, savePrefs, loadSession, saveSession, clearSession, loadScore, saveScore,
   loadIdentity, saveIdentity, loadGameScore, saveGameScore,
-} from './storage.js?v=3';
+} from './storage.js?v=4';
 import { setLang, t } from './i18n.js?v=2';
 import * as sfx from './sounds.js?v=5';
 import { createSnakeGame, setDirection as setSnakeDirection, step as stepSnake } from './games/snake.js';
-import { generateSudoku, setCell as setSudokuCell, isSolved as isSudokuSolved, isCellCorrect as isSudokuCellCorrect } from './games/sudoku.js';
+import { generateSudoku, setCell as setSudokuCell, isSolved as isSudokuSolved, isCellCorrect as isSudokuCellCorrect } from './games/sudoku.js?v=2';
 import { createGame2048, move as moveGame2048 } from './games/2048.js';
 import { createGame as createGameTtt, play as playTtt, aiMove as aiMoveTtt } from './games/ttt.js?v=2';
 import { createMemoryGame, flipCard, resolveMismatch, timeUp as memoryTimeUp } from './games/memory.js';
@@ -616,15 +616,14 @@ function doAction(action) {
 
   if (action.type === 'abrir') {
     const cell = game.cells[action.x + action.y * game.width];
-    if (cell.mine) { sfx.playLose(); sfx.vibrate([200, 80, 200]); }
+    // ao abrir uma mina o som/vibracao de derrota toca uma vez so, em onMatchFinished
+    if (cell.mine) { /* derrota */ }
     else if (cell.adjacent === 0) sfx.playOpenEmpty();
     else sfx.playOpen();
   } else if (action.type === 'bandeira') {
     sfx.playFlag(); sfx.vibrate(30);
   } else if (action.type === 'dica') {
     sfx.playHint();
-  } else if (action.type === 'tempo_esgotado') {
-    sfx.playLose(); sfx.vibrate([300]);
   }
 
   updateGrid();
@@ -1001,6 +1000,7 @@ function finishTttIfOver() {
   else if (tttState.winner === 'O') { s.losses += 1; sfx.playLose(); flashResult($('#ttt-grid'), false); }
   else { s.draws += 1; }
   saveGameScore('ttt', score);
+  renderTtt(); // atualiza Vitorias/Derrotas/Empates do painel com o resultado recem gravado
 }
 function tttClick(i) {
   if (tttState.winner || tttState.draw || tttState.turn !== 'X') return;

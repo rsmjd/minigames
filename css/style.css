@@ -776,3 +776,10 @@ select {
   .stat-text small { font-size: 0.58rem; letter-spacing: 0; }
 }
 
+
+@media (max-width: 345px) {
+  .stat-text { min-width: 0; }
+  .stat-text small { font-size: 0.52rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stats-panel .stat-icon { font-size: 0.95rem; }
+}
+
