@@ -23,6 +23,9 @@ const TIME_LIMITS = { facil: 60, medio: 180, dificil: 300 };
 const MEMORY_PAIRS = { facil: 6, medio: 8, dificil: 10 };
 const MEMORY_TIME_LIMITS = { facil: 60, medio: 90, dificil: 120 };
 const SNAKE_SPEEDS = { facil: 220, medio: 160, dificil: 100 };
+const SUDOKU_TIME_LIMITS = { facil: 600, medio: 900, dificil: 1200 };
+let sudokuMode = 'livre';
+let sudokuLost = false;
 const SUDOKU_HOLES = { facil: 36, medio: 46, dificil: 56 };
 const T2048_SIZES = { facil: 5, medio: 4, dificil: 3 };
 
@@ -782,10 +785,10 @@ function setSnakeDir(dir) {
 // ----- tela de introducao (dificuldade/modo) dos demais jogos, no mesmo modelo do Campo Minado -----
 const INTRO_GAMES = {
   snake: { icon: '🐍', key: 'gameSnake', screen: 'snake', start: () => startSnake(), getDiff: () => snakeDifficulty, setDiff: (v) => { snakeDifficulty = v; } },
-  sudoku: { icon: '🔢', key: 'gameSudoku', screen: 'sudoku', start: () => startSudoku(), getDiff: () => sudokuDifficulty, setDiff: (v) => { sudokuDifficulty = v; } },
+  sudoku: { icon: '🔢', key: 'gameSudoku', screen: 'sudoku', start: () => startSudoku(), getDiff: () => sudokuDifficulty, setDiff: (v) => { sudokuDifficulty = v; }, modes: true, getMode: () => sudokuMode, setMode: (v) => { sudokuMode = v; }, limits: SUDOKU_TIME_LIMITS },
   '2048': { icon: '🎮', key: 'game2048', screen: '2048', start: () => start2048(), getDiff: () => t2048Difficulty, setDiff: (v) => { t2048Difficulty = v; } },
   ttt: { icon: '❌', key: 'gameTtt', screen: 'ttt', start: () => startTtt(), getDiff: () => tttDifficulty, setDiff: (v) => { tttDifficulty = v; } },
-  memory: { icon: '🍎', key: 'gameMemory', screen: 'memory', start: () => startMemory(), getDiff: () => memoryDifficulty, setDiff: (v) => { memoryDifficulty = v; }, modes: true },
+  memory: { icon: '🍎', key: 'gameMemory', screen: 'memory', start: () => startMemory(), getDiff: () => memoryDifficulty, setDiff: (v) => { memoryDifficulty = v; }, modes: true, getMode: () => memoryMode, setMode: (v) => { memoryMode = v; }, limits: MEMORY_TIME_LIMITS },
 };
 let introGame = null, introDiff = 'medio', introMode = 'livre';
 function markIntro() {
@@ -797,7 +800,7 @@ function openIntro(game) {
   const cfg = INTRO_GAMES[game];
   introGame = game;
   introDiff = cfg.getDiff();
-  introMode = memoryMode;
+  introMode = cfg.getMode ? cfg.getMode() : 'livre';
   $('#intro-icon').textContent = cfg.icon;
   const title = $('#intro-title');
   title.dataset.i18n = cfg.key;
@@ -882,9 +885,9 @@ function renderSudoku() {
     el.classList.toggle('selected', !!sudokuSelected && sudokuSelected.r === r && sudokuSelected.c === c);
   }
   const solved = isSudokuSolved(sudokuState);
-  $('#sudoku-status').textContent = solved ? t('solved') : '';
+  $('#sudoku-status').textContent = solved ? t('solved') : (sudokuLost ? t('timeUp') : '');
   const touched = sudokuState.puzzle.some((row, r) => row.some((v, c) => v !== 0 && !sudokuState.given[r][c]));
-  setGameLock(touched && !solved, '#btn-sudoku-new');
+  setGameLock(touched && !solved && !sudokuLost, '#btn-sudoku-new');
 }
 function selectSudokuCell(r, c) {
   if (sudokuState.given[r][c]) return;
@@ -894,11 +897,24 @@ function selectSudokuCell(r, c) {
 function stopSudokuTimer() { if (sudokuTimer) clearInterval(sudokuTimer); sudokuTimer = null; }
 function updateSudokuTime() {
   const seconds = sudokuStartTime ? Math.floor((Date.now() - sudokuStartTime) / 1000) : 0;
-  $('#sudoku-time').textContent = `${seconds}s`;
+  if (sudokuMode === 'contra_tempo') {
+    const remaining = Math.max(0, SUDOKU_TIME_LIMITS[sudokuDifficulty] - seconds);
+    $('#sudoku-time').textContent = fmtClock(remaining);
+    if (remaining <= 0 && !sudokuLost && !isSudokuSolved(sudokuState)) {
+      sudokuLost = true;
+      stopSudokuTimer();
+      sfx.playLose(); sfx.vibrate([200, 80, 200]);
+      flashResult($('#sudoku-grid'), false);
+      renderSudoku();
+    }
+  } else {
+    $('#sudoku-time').textContent = `${seconds}s`;
+  }
 }
 function startSudoku() {
   sudokuState = generateSudoku(Math.floor(Math.random() * 1e9), SUDOKU_HOLES[sudokuDifficulty]);
   sudokuSelected = null;
+  sudokuLost = false;
   renderSudoku();
   sudokuStartTime = Date.now();
   stopSudokuTimer();
@@ -907,16 +923,17 @@ function startSudoku() {
   if (!tutorialSeen('sudoku')) showTutorial('sudoku');
 }
 function setSudokuNumber(n) {
-  if (!sudokuSelected) return;
+  if (!sudokuSelected || sudokuLost) return;
   sudokuState = setSudokuCell(sudokuState, sudokuSelected.r, sudokuSelected.c, n);
   renderSudoku();
   if (isSudokuSolved(sudokuState)) {
     stopSudokuTimer();
     sfx.playWin();
     flashResult($('#sudoku-grid'), true);
-    const score = loadGameScore('sudoku', DIFF_SCORE_DEFAULTS);
+    const skey = sudokuMode === 'contra_tempo' ? 'sudoku_contra_tempo' : 'sudoku';
+    const score = loadGameScore(skey, DIFF_SCORE_DEFAULTS);
     score[sudokuDifficulty] += 1;
-    saveGameScore('sudoku', score);
+    saveGameScore(skey, score);
   }
 }
 
@@ -1095,8 +1112,10 @@ function renderScoreboard() {
   const t2048Score = loadGameScore('2048', DIFF_SCORE_DEFAULTS);
   const t2048Pills = ORDER.map((diff) => diffPill(diff, t2048Score[diff])).join('');
 
-  const sudokuScore = loadGameScore('sudoku', DIFF_SCORE_DEFAULTS);
-  const sudokuPills = ORDER.map((diff) => diffPill(diff, sudokuScore[diff])).join('');
+  const sudokuBody = MODES.map((mode) => {
+    const score = loadGameScore(mode === 'contra_tempo' ? 'sudoku_contra_tempo' : 'sudoku', DIFF_SCORE_DEFAULTS);
+    return scoreModeSection(mode, ORDER.map((diff) => diffPill(diff, score[diff])).join(''));
+  }).join('');
 
   const tttScore = loadGameScore('ttt', TTT_SCORE_DEFAULTS);
   const tttPills = ORDER.map((diff) => {
@@ -1114,7 +1133,7 @@ function renderScoreboard() {
     scoreGameCard('🚩', t('title'), minesBody),
     scoreGameCard('🐍', t('gameSnake'), `<div class="score-diff-row">${snakePills}</div>`),
     scoreGameCard('🎮', t('game2048'), `<div class="score-diff-row">${t2048Pills}</div>`),
-    scoreGameCard('🔢', t('gameSudoku'), `<div class="score-diff-row">${sudokuPills}</div>`),
+    scoreGameCard('🔢', t('gameSudoku'), sudokuBody),
     scoreGameCard('❌', t('gameTtt'), `<div class="score-diff-row">${tttPills}</div>`),
     scoreGameCard('🍎', t('gameMemory'), memoryBody),
   ].join('');
@@ -1229,12 +1248,12 @@ async function init() {
     const changed = introMode !== btn.dataset.mode;
     introMode = btn.dataset.mode;
     markIntro();
-    if (changed && introMode === 'contra_tempo') playTimerFx(MEMORY_TIME_LIMITS[introDiff]);
+    if (changed && introMode === 'contra_tempo') playTimerFx(INTRO_GAMES[introGame].limits[introDiff]);
   }));
   $('#btn-intro-play').addEventListener('click', () => {
     const cfg = INTRO_GAMES[introGame];
     cfg.setDiff(introDiff);
-    if (introGame === 'memory') memoryMode = introMode;
+    if (cfg.setMode) cfg.setMode(introMode);
     cfg.start();
     showScreen(cfg.screen);
   });
