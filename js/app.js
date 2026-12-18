@@ -1120,6 +1120,8 @@ async function init() {
   if (capApp && capApp.addListener) {
     capApp.addListener('backButton', () => {
       if (!menuSheet.hidden) { closeMenu(); return; }
+      const cf = $('#confirm-overlay');
+      if (cf.classList.contains('show')) { cf.classList.remove('show'); return; }
       if ($('#tutorial-overlay').classList.contains('show')) { hideTutorial(); return; }
       if (!goBackOne()) capApp.exitApp();
     });
@@ -1205,7 +1207,15 @@ async function init() {
   $('#btn-flag').addEventListener('click', () => setFlagMode(true));
   $('#btn-open').addEventListener('click', () => setFlagMode(false));
   window.addEventListener('resize', sizeGrid);
-  $('#btn-restart').addEventListener('click', () => { const g = session.currentGame; if ((g.started || session.matchIndex > 0) && !g.finished && !window.confirm(t('confirmRestart'))) return; restartJourney(); });
+  // reiniciar: se ha progresso, pergunta num cartao igual ao de resultado
+  const confirmOv = $('#confirm-overlay');
+  $('#btn-restart').addEventListener('click', () => {
+    const g = session.currentGame;
+    if ((g.started || session.matchIndex > 0) && !g.finished) confirmOv.classList.add('show');
+    else restartJourney();
+  });
+  $('#btn-confirm-no').addEventListener('click', () => confirmOv.classList.remove('show'));
+  $('#btn-confirm-yes').addEventListener('click', () => { confirmOv.classList.remove('show'); restartJourney(); });
   $('#btn-result-restart').addEventListener('click', () => restartJourney());
   $('#btn-result-next').addEventListener('click', () => { hideResultOverlay(); advanceMatch(); });
   $('#btn-play-again').addEventListener('click', () => { clearSession(currentDifficulty); startSession(currentDifficulty); });
