@@ -749,3 +749,9 @@ select {
 
 .mode-select.locked, .game-header .icon-tool:disabled { opacity: 0.4; }
 .mode-select.locked .mode-btn, .game-header .icon-tool:disabled { cursor: not-allowed; }
+
+#screen-intro { gap: 0.9rem; }
+.intro-icon { font-size: 3.2rem; line-height: 1; text-align: center; margin-top: 0.4rem; filter: drop-shadow(0 0 14px #00e5ff66); }
+.stats-panel .icon-tool { margin-left: auto; }
+
+#intro-diff .mode-btn, #intro-mode .mode-btn { align-items: center; justify-content: center; text-align: center; }

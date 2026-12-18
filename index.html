@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Minigames</title>
-<link rel="stylesheet" href="css/style.css?v=34" />
+<link rel="stylesheet" href="css/style.css?v=35" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-512.png" />
@@ -96,13 +96,6 @@
         <div class="stat"><span class="stat-icon">🏆</span><div class="stat-text"><b id="snake-best">0</b><small data-i18n="best">Recorde</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">⏱️</span><div class="stat-text"><b id="snake-time">0s</b><small data-i18n="time">Tempo</small></div></div>
-      </div>
-      <div class="game-actions">
-        <div class="mode-select" id="snake-diff-select">
-          <button class="mode-btn" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
-          <button class="mode-btn active" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
-          <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
-        </div>
         <button id="btn-snake-restart" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
       </div>
     </header>
@@ -131,13 +124,6 @@
       </div>
       <div class="stats-panel">
         <div class="stat"><span class="stat-icon">⏱️</span><div class="stat-text"><b id="sudoku-time">0s</b><small data-i18n="time">Tempo</small></div></div>
-      </div>
-      <div class="game-actions">
-        <div class="mode-select" id="sudoku-diff-select">
-          <button class="mode-btn" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
-          <button class="mode-btn active" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
-          <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
-        </div>
         <button id="btn-sudoku-new" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
       </div>
     </header>
@@ -158,13 +144,6 @@
         <div class="stat"><span class="stat-icon">🎯</span><div class="stat-text"><b id="t2048-score">0</b><small data-i18n="score">Pontos</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">🏆</span><div class="stat-text"><b id="t2048-best">0</b><small data-i18n="best">Recorde</small></div></div>
-      </div>
-      <div class="game-actions">
-        <div class="mode-select" id="t2048-diff-select">
-          <button class="mode-btn" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
-          <button class="mode-btn active" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
-          <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
-        </div>
         <button id="btn-2048-restart" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
       </div>
     </header>
@@ -195,13 +174,6 @@
         <div class="stat"><span class="stat-icon">💔</span><div class="stat-text"><b id="ttt-losses">0</b><small data-i18n="losses">Derrotas</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">🤝</span><div class="stat-text"><b id="ttt-draws">0</b><small data-i18n="draws">Empates</small></div></div>
-      </div>
-      <div class="game-actions">
-        <div class="mode-select" id="ttt-diff-select">
-          <button class="mode-btn" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
-          <button class="mode-btn active" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
-          <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
-        </div>
         <button id="btn-ttt-restart" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
       </div>
     </header>
@@ -223,17 +195,6 @@
         <div class="stat"><span class="stat-icon">🏆</span><div class="stat-text"><b id="memory-best">-</b><small data-i18n="best">Recorde</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">⏱️</span><div class="stat-text"><b id="memory-time">0s</b><small data-i18n="time">Tempo</small></div></div>
-      </div>
-      <div class="mode-select memory-mode-select" id="memory-mode-select">
-        <button class="mode-btn active" data-mode="livre"><span>🔓</span> <span data-i18n="modeFree">Livre</span></button>
-        <button class="mode-btn" data-mode="contra_tempo"><span>⏱️</span> <span data-i18n="modeTimed">Contra o Tempo</span></button>
-      </div>
-      <div class="game-actions">
-        <div class="mode-select" id="memory-diff-select">
-          <button class="mode-btn active" data-diff="facil" data-i18n="difficultyEasy">Fácil</button>
-          <button class="mode-btn" data-diff="medio" data-i18n="difficultyMedium">Médio</button>
-          <button class="mode-btn" data-diff="dificil" data-i18n="difficultyHard">Difícil</button>
-        </div>
         <button id="btn-memory-new" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
       </div>
     </header>
@@ -265,6 +226,29 @@
     <button id="btn-scoreboard" class="pill-btn start-score"><span>🏆</span> <span data-i18n="scoreboard">Placar</span></button>
   </section>
 
+  <section id="screen-intro" class="screen">
+    <div class="top-bar">
+      <button id="btn-intro-back" class="pill-btn"><span>←</span> <span data-i18n="back">Voltar</span></button>
+    </div>
+
+    <div id="intro-icon" class="intro-icon" aria-hidden="true"></div>
+    <h1 id="intro-title" class="banner-title"></h1>
+
+    <div class="start-panel">
+      <div class="mode-select seg" id="intro-mode" hidden>
+        <button class="mode-btn active" data-mode="livre"><span>🔓</span> <span data-i18n="modeFree">Livre</span></button>
+        <button class="mode-btn" data-mode="contra_tempo"><span>⏱️</span> <span data-i18n="modeTimed">Contra o Tempo</span></button>
+      </div>
+      <div class="mode-select seg" id="intro-diff">
+        <button class="mode-btn" data-diff="facil"><span data-i18n="difficultyEasy">Fácil</span></button>
+        <button class="mode-btn" data-diff="medio"><span data-i18n="difficultyMedium">Médio</span></button>
+        <button class="mode-btn" data-diff="dificil"><span data-i18n="difficultyHard">Difícil</span></button>
+      </div>
+    </div>
+
+    <button id="btn-intro-play" class="primary pill-btn start-play"><span>▶</span> <span data-i18n="play">Jogar</span></button>
+    <button id="btn-intro-score" class="pill-btn start-score"><span>🏆</span> <span data-i18n="scoreboard">Placar</span></button>
+  </section>
   <section id="screen-game" class="screen">
     <header class="game-header">
       <div class="game-header-top gh-mine">
@@ -358,7 +342,7 @@
   </section>
 
 </main>
-<script type="module" src="js/app.js?v=41"></script>
+<script type="module" src="js/app.js?v=43"></script>
 </body>
 </html>
 

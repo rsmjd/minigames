@@ -748,8 +748,7 @@ function updateSnakeGrid() {
 function snakeInProgress() { return !!snakeStartTime && !snakeGame.gameOver; }
 function updateSnakeLock() {
   const lock = snakeInProgress();
-  document.querySelectorAll('#snake-diff-select .mode-btn, #btn-snake-restart').forEach((b) => { b.disabled = lock; });
-  $('#snake-diff-select').classList.toggle('locked', lock);
+  $('#btn-snake-restart').disabled = lock;
 }
 function stopSnakeTimer() { if (snakeTimer) clearInterval(snakeTimer); snakeTimer = null; }
 function startSnake() {
@@ -780,6 +779,33 @@ function setSnakeDir(dir) {
   updateSnakeLock();
 }
 
+// ----- tela de introducao (dificuldade/modo) dos demais jogos, no mesmo modelo do Campo Minado -----
+const INTRO_GAMES = {
+  snake: { icon: '🐍', key: 'gameSnake', screen: 'snake', start: () => startSnake(), getDiff: () => snakeDifficulty, setDiff: (v) => { snakeDifficulty = v; } },
+  sudoku: { icon: '🔢', key: 'gameSudoku', screen: 'sudoku', start: () => startSudoku(), getDiff: () => sudokuDifficulty, setDiff: (v) => { sudokuDifficulty = v; } },
+  '2048': { icon: '🎮', key: 'game2048', screen: '2048', start: () => start2048(), getDiff: () => t2048Difficulty, setDiff: (v) => { t2048Difficulty = v; } },
+  ttt: { icon: '❌', key: 'gameTtt', screen: 'ttt', start: () => startTtt(), getDiff: () => tttDifficulty, setDiff: (v) => { tttDifficulty = v; } },
+  memory: { icon: '🍎', key: 'gameMemory', screen: 'memory', start: () => startMemory(), getDiff: () => memoryDifficulty, setDiff: (v) => { memoryDifficulty = v; }, modes: true },
+};
+let introGame = null, introDiff = 'medio', introMode = 'livre';
+function markIntro() {
+  document.querySelectorAll('#intro-diff .mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.diff === introDiff));
+  document.querySelectorAll('#intro-mode .mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === introMode));
+}
+function openIntro(game) {
+  const cfg = INTRO_GAMES[game];
+  introGame = game;
+  introDiff = cfg.getDiff();
+  introMode = memoryMode;
+  $('#intro-icon').textContent = cfg.icon;
+  const title = $('#intro-title');
+  title.dataset.i18n = cfg.key;
+  title.textContent = t(cfg.key);
+  $('#intro-mode').hidden = !cfg.modes;
+  markIntro();
+  showScreen('intro');
+}
+
 // trava seletores de dificuldade/modo e o botao de reiniciar enquanto a partida esta em andamento
 function setGameLock(lock, restartSel, ...selectSels) {
   $(restartSel).disabled = lock;
@@ -804,7 +830,7 @@ function render2048() {
   $('#t2048-score').textContent = `${game2048.score}`;
   const best = Math.max(loadGameScore('2048', DIFF_SCORE_DEFAULTS)[t2048Difficulty], game2048.score);
   $('#t2048-best').textContent = `${best}`;
-  setGameLock(started2048 && !game2048.gameOver, '#btn-2048-restart', '#t2048-diff-select');
+  setGameLock(started2048 && !game2048.gameOver, '#btn-2048-restart');
 }
 function start2048() {
   game2048 = createGame2048(T2048_SIZES[t2048Difficulty]);
@@ -857,7 +883,7 @@ function renderSudoku() {
   const solved = isSudokuSolved(sudokuState);
   $('#sudoku-status').textContent = solved ? t('solved') : '';
   const touched = sudokuState.puzzle.some((row, r) => row.some((v, c) => v !== 0 && !sudokuState.given[r][c]));
-  setGameLock(touched && !solved, '#btn-sudoku-new', '#sudoku-diff-select');
+  setGameLock(touched && !solved, '#btn-sudoku-new');
 }
 function selectSudokuCell(r, c) {
   if (sudokuState.given[r][c]) return;
@@ -918,7 +944,7 @@ function renderTtt() {
   $('#ttt-wins').textContent = s.wins;
   $('#ttt-losses').textContent = s.losses;
   $('#ttt-draws').textContent = s.draws;
-  setGameLock(tttState.board.some(Boolean) && !tttState.winner && !tttState.draw, '#btn-ttt-restart', '#ttt-diff-select');
+  setGameLock(tttState.board.some(Boolean) && !tttState.winner && !tttState.draw, '#btn-ttt-restart');
 }
 function startTtt() {
   tttState = createGameTtt();
@@ -983,7 +1009,7 @@ function renderMemory() {
     flashResult($('#memory-grid'), false);
   }
   updateMemoryBest();
-  setGameLock((memoryState.moves > 0 || memoryState.revealed.length > 0) && !memoryState.finished, '#btn-memory-new', '#memory-diff-select', '#memory-mode-select');
+  setGameLock((memoryState.moves > 0 || memoryState.revealed.length > 0) && !memoryState.finished, '#btn-memory-new');
 }
 function updateMemoryBest() {
   const score = loadGameScore(`memory_${memoryMode}`, { facil: null, medio: null, dificil: null });
@@ -1112,6 +1138,7 @@ async function init() {
   screens.identity = $('#screen-identity');
   screens.hub = $('#screen-hub');
   screens.start = $('#screen-start');
+  screens.intro = $('#screen-intro');
   screens.game = $('#screen-game');
   screens.sessionend = $('#screen-sessionend');
   screens.scoreboard = $('#screen-scoreboard');
@@ -1191,6 +1218,23 @@ async function init() {
     });
   });
   $('#btn-scoreboard').addEventListener('click', () => { renderScoreboard(); showScreen('scoreboard'); });
+  $('#btn-intro-score').addEventListener('click', () => { renderScoreboard(); showScreen('scoreboard'); });
+  $('#btn-intro-back').addEventListener('click', () => showScreen('hub'));
+  document.querySelectorAll('#intro-diff .mode-btn').forEach((btn) => btn.addEventListener('click', () => {
+    introDiff = btn.dataset.diff;
+    markIntro();
+  }));
+  document.querySelectorAll('#intro-mode .mode-btn').forEach((btn) => btn.addEventListener('click', () => {
+    introMode = btn.dataset.mode;
+    markIntro();
+  }));
+  $('#btn-intro-play').addEventListener('click', () => {
+    const cfg = INTRO_GAMES[introGame];
+    cfg.setDiff(introDiff);
+    if (introGame === 'memory') memoryMode = introMode;
+    cfg.start();
+    showScreen(cfg.screen);
+  });
   let settingsReturn = 'start';
     $('#btn-hub-settings').addEventListener('click', () => { settingsReturn = 'hub'; showScreen('settings'); });
   $('#btn-scoreboard-back').addEventListener('click', () => showScreen('hub'));
@@ -1200,7 +1244,7 @@ async function init() {
   const menuSheet = $('#menu-sheet');
   const menuBtn = $('#btn-menu');
   const GAME_KEYS = ['snake', 'sudoku', '2048', 'ttt', 'memory', 'game'];
-  const BACK_SELECTOR = '#btn-back-game, #btn-start-back, #btn-back-snake, #btn-back-sudoku, #btn-back-2048, #btn-back-ttt, #btn-back-memory, #btn-settings-back, #btn-scoreboard-back';
+  const BACK_SELECTOR = '#btn-back-game, #btn-start-back, #btn-intro-back, #btn-back-snake, #btn-back-sudoku, #btn-back-2048, #btn-back-ttt, #btn-back-memory, #btn-settings-back, #btn-scoreboard-back';
   const activeKey = () => Object.keys(screens).find((k) => screens[k] && screens[k].classList && screens[k].classList.contains('active'));
   function openMenu() {
     const k = activeKey();
@@ -1283,11 +1327,7 @@ async function init() {
     card.addEventListener('click', () => {
       const game = card.dataset.game;
       if (game === 'campo-minado') showScreen('start');
-      else if (game === 'snake') { startSnake(); showScreen('snake'); }
-      else if (game === 'sudoku') { startSudoku(); showScreen('sudoku'); }
-      else if (game === '2048') { start2048(); showScreen('2048'); }
-      else if (game === 'ttt') { startTtt(); showScreen('ttt'); }
-      else if (game === 'memory') { startMemory(); showScreen('memory'); }
+      else openIntro(game);
     });
   });
   $('#btn-hub-scoreboard').addEventListener('click', () => { renderScoreboard(); showScreen('scoreboard'); });
@@ -1305,26 +1345,26 @@ async function init() {
   eraseBtn.addEventListener('click', () => setSudokuNumber(0));
   $('#sudoku-numpad').appendChild(eraseBtn);
 
-  $('#btn-back-snake').addEventListener('click', () => { stopSnakeTimer(); showScreen('hub'); });
+  $('#btn-back-snake').addEventListener('click', () => { stopSnakeTimer(); showScreen('intro'); });
   $('#btn-snake-restart').addEventListener('click', () => { if (!snakeInProgress()) startSnake(); });
   $('#snake-up').addEventListener('click', () => setSnakeDir({ x: 0, y: -1 }));
   $('#snake-down').addEventListener('click', () => setSnakeDir({ x: 0, y: 1 }));
   $('#snake-left').addEventListener('click', () => setSnakeDir({ x: -1, y: 0 }));
   $('#snake-right').addEventListener('click', () => setSnakeDir({ x: 1, y: 0 }));
 
-  $('#btn-back-2048').addEventListener('click', () => showScreen('hub'));
+  $('#btn-back-2048').addEventListener('click', () => showScreen('intro'));
   $('#btn-2048-restart').addEventListener('click', start2048);
   $('#t2048-up').addEventListener('click', () => move2048('up'));
   $('#t2048-down').addEventListener('click', () => move2048('down'));
   $('#t2048-left').addEventListener('click', () => move2048('left'));
   $('#t2048-right').addEventListener('click', () => move2048('right'));
 
-  $('#btn-back-sudoku').addEventListener('click', () => { stopSudokuTimer(); showScreen('hub'); });
+  $('#btn-back-sudoku').addEventListener('click', () => { stopSudokuTimer(); showScreen('intro'); });
   $('#btn-sudoku-new').addEventListener('click', startSudoku);
 
-  $('#btn-back-ttt').addEventListener('click', () => showScreen('hub'));
+  $('#btn-back-ttt').addEventListener('click', () => showScreen('intro'));
   $('#btn-ttt-restart').addEventListener('click', startTtt);
-  $('#btn-back-memory').addEventListener('click', () => { stopMemoryTimer(); showScreen('hub'); });
+  $('#btn-back-memory').addEventListener('click', () => { stopMemoryTimer(); showScreen('intro'); });
   $('#btn-memory-new').addEventListener('click', startMemory);
 
   document.addEventListener('keydown', (e) => {
