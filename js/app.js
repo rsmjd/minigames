@@ -171,18 +171,45 @@ function tryResumeSession() {
 
 function showResultOverlay(game) {
   const timeSeconds = Math.round((game.endTime - game.startTime) / 1000);
-  $('#result-title').textContent = game.win ? t('win') : t('lose');
+  $('#result-title').textContent = game.win ? '🎉 ' + t('win') : t('lose');
+  $('#game-result-overlay').classList.toggle('win', !!game.win);
   $('#result-time').textContent = `${t('time')}: ${timeSeconds}s`;
   $('#btn-result-next').textContent = session.matchIndex >= 5 ? t('sessionDone') : t('nextMatch');
   // ao perder, nao ha "proxima partida": a jornada de 5 recomeca do zero
   $('#btn-result-next').hidden = !game.win;
-  $('#btn-result-restart').textContent = game.win ? t('restart') : t('restartJourney');
+  $('#btn-result-restart').hidden = game.win;
+  $('#btn-result-restart').textContent = t('restartJourney');
   $('#btn-result-restart').classList.toggle('primary', !game.win);
   $('#result-note').textContent = game.win ? '' : t('journeyLost');
   $('#game-result-overlay').classList.add('show');
+  if (game.win && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) launchConfetti();
   flashResult($('#grid-wrap'), game.win);
 }
-function hideResultOverlay() { $('#game-result-overlay').classList.remove('show'); }
+function hideResultOverlay() {
+  $('#game-result-overlay').classList.remove('show', 'win');
+  const c = $('#confetti'); if (c) c.remove();
+}
+
+// chuva de confete ao vencer uma partida
+function launchConfetti() {
+  const old = $('#confetti'); if (old) old.remove();
+  const box = document.createElement('div');
+  box.id = 'confetti'; box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+  const colors = ['#00e5ff', '#ff2bd6', '#ffd34d', '#39ff8f', '#8a7bff', '#ff7b54'];
+  for (let i = 0; i < 70; i++) {
+    const p = document.createElement('i');
+    p.style.setProperty('--x', (Math.random() * 100) + 'vw');
+    p.style.setProperty('--dx', ((Math.random() - 0.5) * 160) + 'px');
+    p.style.setProperty('--d', (2.2 + Math.random() * 2) + 's');
+    p.style.setProperty('--delay', (Math.random() * 0.8) + 's');
+    p.style.setProperty('--c', colors[i % colors.length]);
+    p.style.setProperty('--r', Math.floor(Math.random() * 360) + 'deg');
+    if (i % 3 === 0) p.className = 'round';
+    box.appendChild(p);
+  }
+  $('#game-result-overlay').appendChild(box);
+  setTimeout(() => { if (box.parentNode) box.remove(); }, 5200);
+}
 
 function flashResult(el, won) {
   const cls = won ? 'flash-win' : 'flash-lose';
