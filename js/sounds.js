@@ -36,6 +36,9 @@ export function playFlag() { tone(300, 0.05, 'square', 0.08); }
 export function playHint() { tone(880, 0.12, 'sine', 0.12); }
 export function playWin() { [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, 0.15), i * 120)); }
 export function playLose() { tone(120, 0.4, 'sawtooth', 0.15); }
+export function playTick(freq = 1100) { tone(freq, 0.03, 'square', 0.05); }
+// bip duplo ao fim da animacao do modo "contra o tempo"
+export function playTimerStart() { tone(880, 0.12, 'square', 0.1); setTimeout(() => tone(1320, 0.22, 'square', 0.1), 140); }
 
 export function vibrate(pattern) {
   if (vibrationOn && navigator.vibrate) navigator.vibrate(pattern);

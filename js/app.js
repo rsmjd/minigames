@@ -4,7 +4,7 @@ import {
   loadIdentity, saveIdentity, loadGameScore, saveGameScore,
 } from './storage.js?v=3';
 import { setLang, t } from './i18n.js?v=2';
-import * as sfx from './sounds.js?v=4';
+import * as sfx from './sounds.js?v=5';
 import { createSnakeGame, setDirection as setSnakeDirection, step as stepSnake } from './games/snake.js';
 import { generateSudoku, setCell as setSudokuCell, isSolved as isSudokuSolved, isCellCorrect as isSudokuCellCorrect } from './games/sudoku.js';
 import { createGame2048, move as moveGame2048 } from './games/2048.js';
@@ -137,6 +137,52 @@ function restartJourney() {
   startSession(currentDifficulty);
 }
 
+// ===== efeito ao escolher "Contra o Tempo": relogio maluco em contagem regressiva =====
+let timerFxBusy = false;
+function playTimerFx() {
+  if (timerFxBusy) return;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const limit = TIME_LIMITS[selectedDifficulty] || TIME_LIMITS.facil;
+  sfx.vibrate([40, 40, 40, 40, 120]);
+  if (reduced) { sfx.playTimerStart(); return; }
+  timerFxBusy = true;
+  const fx = document.createElement('div');
+  fx.className = 'timer-fx';
+  fx.setAttribute('aria-hidden', 'true');
+  fx.innerHTML = '<div class="timer-fx-glow"></div><div class="timer-fx-box"><div class="timer-fx-clock">⏱️</div><div class="timer-fx-digits"></div><div class="timer-fx-label"></div></div>';
+  fx.querySelector('.timer-fx-label').textContent = t('timerFx');
+  document.body.appendChild(fx);
+  const digits = fx.querySelector('.timer-fx-digits');
+  const clock = fx.querySelector('.timer-fx-clock');
+  const SPIN = 1100, TOTAL = 1900;
+  const start = performance.now();
+  let lastTick = 0, tickGap = 130;
+  function frame(now) {
+    const e = now - start;
+    if (e < SPIN) {
+      const p = e / SPIN;                       // 0..1
+      const v = Math.round(limit * (1 - p * p)); // cai acelerando
+      digits.textContent = fmtClock(v);
+      // o relogio incha e murcha cada vez mais rapido
+      const s = 1 + 0.22 * Math.sin(e / (140 - 90 * p));
+      clock.style.transform = `scale(${s}) rotate(${Math.sin(e / 60) * 8 * p}deg)`;
+      if (now - lastTick > tickGap) { sfx.playTick(900 + 700 * p); lastTick = now; tickGap = 130 - 85 * p; }
+      requestAnimationFrame(frame);
+    } else if (e < TOTAL) {
+      if (!fx.classList.contains('done')) {
+        fx.classList.add('done');
+        digits.textContent = fmtClock(limit);   // volta ao tempo valendo
+        clock.style.transform = 'scale(1.25)';
+        sfx.playTimerStart();
+      }
+      requestAnimationFrame(frame);
+    } else {
+      fx.remove();
+      timerFxBusy = false;
+    }
+  }
+  requestAnimationFrame(frame);
+}
 function startSession(difficulty) {
   currentDifficulty = difficulty;
   let sess = loadSession(difficulty);
@@ -1064,8 +1110,11 @@ async function init() {
   $('#btn-play').addEventListener('click', () => startSession(selectedDifficulty));
   document.querySelectorAll('#mode-select .mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
+      const changed = selectedMode !== btn.dataset.mode;
       selectedMode = btn.dataset.mode;
       document.querySelectorAll('#mode-select .mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      $('#mode-select').dataset.mode = selectedMode;
+      if (changed && selectedMode === 'contra_tempo') playTimerFx();
     });
   });
   document.querySelectorAll('#memory-mode-select .mode-btn').forEach((btn) => {
