@@ -760,3 +760,10 @@ select {
 #intro-mode[data-mode="contra_tempo"] .mode-btn.active { background: linear-gradient(135deg, #ff3b3b33, #ffb02033); color: #ff9a9a; box-shadow: inset 0 0 0 1px #ff3b3b, 0 0 12px #ff3b3b77; animation: timedPulse 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { #intro-mode[data-mode="contra_tempo"] .mode-btn.active { animation: none; } }
 
+
+/* Voltar na mesma altura do menu em todas as telas */
+#screen-start, #screen-intro, #screen-scoreboard, #screen-settings, #screen-sessionend { padding-top: 0.6rem; }
+
+#app { padding-top: 0; }
+#screen-hub.active { padding-top: 4rem; }
+#screen-identity { padding-top: 4.4rem; }
