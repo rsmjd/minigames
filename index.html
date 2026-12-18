@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Minigames</title>
-<link rel="stylesheet" href="css/style.css?v=22" />
+<link rel="stylesheet" href="css/style.css?v=24" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-512.png" />
@@ -232,28 +232,34 @@
 
   <section id="screen-game" class="screen">
     <header class="game-header">
-      <div class="game-header-top">
-        <button id="btn-back-game" class="pill-btn"><span>←</span> <span data-i18n="back">Voltar</span></button>
-        <button id="btn-tutorial" class="pill-btn tutorial-btn" data-i18n="help">Ajuda</button>
+      <div class="game-header-top gh-mine">
+        <button id="btn-back-game" class="pill-btn" aria-label="Voltar"><span>←</span> <span data-i18n="back">Voltar</span></button>
+        <div class="match-title">
+          <span id="match-indicator"></span>
+          <div id="match-dots" class="match-dots" aria-hidden="true"></div>
+        </div>
+        <button id="btn-tutorial" class="pill-btn tutorial-btn" aria-label="Ajuda" data-i18n="help">Ajuda</button>
       </div>
-      <div class="game-header-stats">
-        <span id="match-indicator"></span>
-        <span id="mines-left"></span>
-        <span id="timer">0</span>
+      <div class="stats-panel">
+        <div class="stat"><span class="stat-icon">🚩</span><div class="stat-text"><b id="mines-left">0</b><small data-i18n="minesLeft">Minas</small></div></div>
+        <div class="stat-sep"></div>
+        <div class="stat"><span class="stat-icon">⏱️</span><div class="stat-text"><b id="timer">0:00</b><small data-i18n="time">Tempo</small></div></div>
+        <div class="stat-tools">
+          <button id="btn-restart" aria-label="Reiniciar" data-i18n="restart">Reiniciar</button>
+          <button id="btn-hint" data-i18n="hint">Dica</button>
+        </div>
       </div>
       <div class="game-actions">
-        <button id="btn-flag" class="flag-toggle" aria-pressed="false">🚩 <span data-i18n="flagMode">Bandeira</span></button>
-        <button id="btn-hint" data-i18n="hint">Dica</button>
-        <button id="btn-restart" data-i18n="restart">Reiniciar</button>
+        <div class="mode-toggle" role="group">
+          <button id="btn-open" class="on" aria-pressed="true"><span>⛏️</span> <span data-i18n="openMode">Abrir</span></button>
+          <button id="btn-flag" class="flag-toggle" aria-pressed="false"><span>🚩</span> <span data-i18n="flagMode">Bandeira</span></button>
+        </div>
+        <div class="zoom-group" role="group" aria-label="Tamanho das casas">
+          <button id="btn-zoom-out" class="zoom-btn" aria-label="Diminuir casas">−</button>
+          <button id="btn-zoom-in" class="zoom-btn" aria-label="Aumentar casas">+</button>
+        </div>
       </div>
     </header>
-    <div class="board-bar">
-      <p class="howto-caption" data-i18n="howToPlay">Toque para abrir • Ligue 🚩 Bandeira para marcar</p>
-      <div class="zoom-group" role="group" aria-label="Tamanho das casas">
-        <button id="btn-zoom-out" class="zoom-btn" aria-label="Diminuir casas">−</button>
-        <button id="btn-zoom-in" class="zoom-btn" aria-label="Aumentar casas">+</button>
-      </div>
-    </div>
     <div id="grid-wrap" class="grid-wrap">
       <div id="grid" class="grid"></div>
     </div>
@@ -304,7 +310,7 @@
   </section>
 
 </main>
-<script type="module" src="js/app.js?v=30"></script>
+<script type="module" src="js/app.js?v=31"></script>
 </body>
 </html>
 

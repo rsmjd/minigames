@@ -34,6 +34,8 @@
   "best": "Best",
   "howToPlay": "Tap to open • Turn on 🚩 Flag to mark mines",
   "flagMode": "Flag",
+  "openMode": "Open",
+  "confirmRestart": "Restart this match?",
   "menuHome": "Home",
   "menuClose": "Close",
   "zoomLabel": "Size",

@@ -445,7 +445,10 @@ function hideTutorial() {
 function updateHud() {
   const game = session.currentGame;
   $('#match-indicator').textContent = t('matchOf', { current: session.matchIndex + 1, total: 5 });
-  $('#mines-left').textContent = `${t('minesLeft')}: ${minesRemaining(game)}`;
+  $('#mines-left').textContent = String(minesRemaining(game));
+  const dots = $('#match-dots');
+  if (dots.children.length !== 5) { dots.innerHTML = ''; for (let i = 0; i < 5; i++) dots.appendChild(document.createElement('i')); }
+  [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= session.matchIndex));
   $('#btn-hint').disabled = !game.started || game.hintUsed || game.finished;
 }
 
@@ -455,16 +458,17 @@ function startTimer() {
   updateTimerDisplay();
 }
 function stopTimer() { if (timerInterval) clearInterval(timerInterval); timerInterval = null; }
+function fmtClock(sec) { return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`; }
 function updateTimerDisplay() {
   const game = session.currentGame;
   let seconds = 0;
   if (game.startTime) seconds = Math.floor(((game.endTime ?? Date.now()) - game.startTime) / 1000);
   if (session.mode === 'contra_tempo') {
     const remaining = Math.max(0, session.timeLimit - seconds);
-    $('#timer').textContent = `${t('time')}: ${remaining}s`;
+    $('#timer').textContent = fmtClock(remaining);
     if (remaining <= 0 && !game.finished) doAction({ type: 'tempo_esgotado', t: Date.now() });
   } else {
-    $('#timer').textContent = `${t('time')}: ${seconds}s`;
+    $('#timer').textContent = fmtClock(seconds);
   }
   if (game.finished) stopTimer();
 }
@@ -561,6 +565,9 @@ function setFlagMode(on) {
   const btn = $('#btn-flag');
   btn.classList.toggle('on', on);
   btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const open = $('#btn-open');
+  open.classList.toggle('on', !on);
+  open.setAttribute('aria-pressed', on ? 'false' : 'true');
   $('#grid-wrap').classList.toggle('flag-mode', on);
 }
 
@@ -1184,11 +1191,12 @@ async function init() {
   });
 
   $('#btn-hint').addEventListener('click', () => doAction({ type: 'dica' }));
-  $('#btn-flag').addEventListener('click', () => setFlagMode(!flagMode));
+  $('#btn-flag').addEventListener('click', () => setFlagMode(true));
+  $('#btn-open').addEventListener('click', () => setFlagMode(false));
   $('#btn-zoom-out').addEventListener('click', () => changeZoom(-1));
   $('#btn-zoom-in').addEventListener('click', () => changeZoom(1));
   window.addEventListener('resize', sizeGrid);
-  $('#btn-restart').addEventListener('click', () => { restartCurrentMatch(); persistSession(); renderGameScreen(); });
+  $('#btn-restart').addEventListener('click', () => { const g = session.currentGame; if (g.started && !g.finished && !window.confirm(t('confirmRestart'))) return; restartCurrentMatch(); persistSession(); renderGameScreen(); });
   $('#btn-result-restart').addEventListener('click', () => { hideResultOverlay(); restartCurrentMatch(); persistSession(); renderGameScreen(); });
   $('#btn-result-next').addEventListener('click', () => { hideResultOverlay(); advanceMatch(); });
   $('#btn-play-again').addEventListener('click', () => { clearSession(currentDifficulty); startSession(currentDifficulty); });
