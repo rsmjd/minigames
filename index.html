@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Minigames</title>
-<link rel="stylesheet" href="css/style.css?v=26" />
+<link rel="stylesheet" href="css/style.css?v=27" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-512.png" />
@@ -26,6 +26,7 @@
         <button type="button" class="menu-lang-btn" data-lang="pt">🇧🇷 Português</button>
         <button type="button" class="menu-lang-btn" data-lang="en">🇺🇸 English</button>
       </div>
+      <button type="button" id="menu-help" class="menu-item"><span>❓</span> <span data-i18n="help">Ajuda</span></button>
       <button type="button" id="menu-home" class="menu-item"><span>🏠</span> <span data-i18n="menuHome">Início</span></button>
       <button type="button" id="menu-scoreboard" class="menu-item"><span>🏆</span> <span data-i18n="scoreboard">Placar</span></button>
       <button type="button" id="menu-settings" class="menu-item"><span>⚙️</span> <span data-i18n="settings">Configurações</span></button>
@@ -240,20 +241,18 @@
         </div>
         <button id="btn-tutorial" class="pill-btn tutorial-btn" aria-label="Ajuda" data-i18n="help">Ajuda</button>
       </div>
-      <div class="tools-row">
-        <button id="btn-restart"><span>↻</span> <span data-i18n="restart">Reiniciar</span></button>
-        <button id="btn-hint"><span>💡</span> <span data-i18n="hint">Dica</span></button>
-      </div>
       <div class="stats-panel">
         <div class="stat"><span class="stat-icon">🚩</span><div class="stat-text"><b id="mines-left">0</b><small data-i18n="minesLeft">Minas</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">⏱️</span><div class="stat-text"><b id="timer">0:00</b><small data-i18n="time">Tempo</small></div></div>
+        <button id="btn-hint" class="icon-tool" aria-label="Dica"><span>💡</span></button>
       </div>
       <div class="game-actions">
         <div class="mode-toggle" role="group">
           <button id="btn-open" class="on" aria-pressed="true"><span>⛏️</span> <span data-i18n="openMode">Abrir</span></button>
           <button id="btn-flag" class="flag-toggle" aria-pressed="false"><span>🚩</span> <span data-i18n="flagMode">Bandeira</span></button>
         </div>
+        <button id="btn-restart" class="icon-tool" aria-label="Reiniciar partida"><span>↻</span></button>
       </div>
     </header>
     <div id="grid-wrap" class="grid-wrap">
@@ -306,7 +305,7 @@
   </section>
 
 </main>
-<script type="module" src="js/app.js?v=32"></script>
+<script type="module" src="js/app.js?v=33"></script>
 </body>
 </html>
 

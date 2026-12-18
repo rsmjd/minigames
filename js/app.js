@@ -1051,6 +1051,7 @@ async function init() {
   function openMenu() {
     const k = activeKey();
     const inGame = GAME_KEYS.includes(k);
+    $('#menu-help').hidden = !(inGame && screens[k].querySelector('.tutorial-btn'));
     $('#menu-home').hidden = k === 'hub' || k === 'identity';
     $('#menu-scoreboard').hidden = inGame || k === 'identity' || k === 'scoreboard';
     $('#menu-settings').hidden = k === 'identity' || k === 'settings';
@@ -1080,6 +1081,12 @@ async function init() {
     sel.dispatchEvent(new Event('change'));
     document.querySelectorAll('.menu-lang-btn').forEach((x) => x.classList.toggle('active', x === b));
   }));
+  $('#menu-help').addEventListener('click', () => {
+    closeMenu();
+    const k = activeKey();
+    const b = k && screens[k].querySelector('.tutorial-btn');
+    if (b) b.click();
+  });
   $('#menu-home').addEventListener('click', () => {
     closeMenu();
     if ($('#tutorial-overlay').classList.contains('show')) hideTutorial();

@@ -678,3 +678,16 @@ select {
 .tools-row #btn-hint::before, .tools-row #btn-restart::before { content: none; }
 #screen-game .tools-row button { width: auto; flex: 1 1 0; height: 48px; min-height: 48px; border-radius: 999px; font-size: 0.95rem; font-weight: 700; gap: 0.4rem; }
 .tools-row button span:first-child { font-size: 1.2rem; }
+
+/* ===== ajuda no menu; reiniciar e dica como ferramentas pequenas ===== */
+.tutorial-btn { display: none !important; }
+.gh-mine { padding-right: 3.6rem; }
+.gh-mine .match-title { align-items: flex-start; padding-left: 0.2rem; }
+#screen-game .icon-tool {
+  flex: none; width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%;
+  font-size: 0; display: inline-flex; align-items: center; justify-content: center;
+}
+#screen-game .icon-tool::before { content: none; }
+#screen-game .icon-tool span { font-size: 1.3rem; line-height: 1; }
+#screen-game .stats-panel .icon-tool { margin-left: auto; }
+#screen-game .game-actions { gap: 0.5rem; }
