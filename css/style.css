@@ -601,3 +601,15 @@ select {
 .start-play { width: 100%; justify-content: center; min-height: 56px; font-size: 1.15rem; margin-top: 0.4rem; }
 .start-score { width: 100%; justify-content: center; min-height: 48px; }
 #screen-start { gap: 0.9rem; }
+
+/* ===== jogos: seletores segmentados e botao de reiniciar compacto ===== */
+.mode-select { gap: 0.25rem; padding: 0.25rem; background: #0a0d1e; border: 1px solid #2a3360; border-radius: 999px; }
+.mode-select .mode-btn { border: none; background: transparent; box-shadow: none; min-height: 44px; border-radius: 999px; }
+.mode-select .mode-btn.active { background: linear-gradient(135deg, #00e5ff33, #ff2bd633); color: var(--neon); box-shadow: inset 0 0 0 1px var(--neon-soft); }
+.game-header-stats { flex-wrap: nowrap; gap: 0.4rem; }
+.game-header-stats span { flex: 1 1 auto; text-align: center; white-space: nowrap; padding: 0.55rem 0.5rem; font-size: 0.78rem; }
+.game-header-stats button {
+  flex: none; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 999px;
+  font-size: 0; display: inline-flex; align-items: center; justify-content: center;
+}
+.game-header-stats button::before { content: "\21BB"; font-size: 1.5rem; line-height: 1; color: var(--text); }
