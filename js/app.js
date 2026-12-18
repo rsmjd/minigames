@@ -275,7 +275,7 @@ function waitTutorial(ms, myToken) {
   return new Promise((resolve) => setTimeout(() => resolve(myToken === tutorialToken), ms));
 }
 function tutorialSeen(game) { return !!(prefs.tutorialSeen && prefs.tutorialSeen[game]); }
-function setTutorialDemo(html) { $('#tutorial-demo').innerHTML = html; }
+function setTutorialDemo(html) { const d = $('#tutorial-demo'); d.style.height = ''; d.innerHTML = html; }
 
 const DEMO_GRID = `
   <div class="tutorial-grid">
@@ -288,35 +288,66 @@ const DEMO_GRID = `
 `;
 const GRID_POS = [[30, 30], [98, 30], [30, 98], [98, 98]];
 
+// Campo Minado: mostra o seletor Abrir / Bandeira e como usar cada modo
+const MINE_DEMO = `
+  <div class="tut-mode">
+    <span id="tm-open" class="tm on">⛏️ ${'${OPEN}'}</span>
+    <span id="tm-flag" class="tm">🚩 ${'${FLAG}'}</span>
+  </div>
+  <div class="tutorial-grid tut-offset">
+    <div class="tutorial-cell" data-i="0"></div>
+    <div class="tutorial-cell" data-i="1"></div>
+    <div class="tutorial-cell" data-i="2"></div>
+    <div class="tutorial-cell" data-i="3"></div>
+  </div>
+  <div id="tutorial-finger" class="tutorial-finger">👆</div>
+`;
 async function runCampoMinadoTutorial(myToken) {
-  setTutorialDemo(DEMO_GRID);
+  setTutorialDemo(MINE_DEMO.replace('${OPEN}', t('openMode')).replace('${FLAG}', t('flagMode')));
+  $('#tutorial-demo').style.height = '190px';
   const cells = document.querySelectorAll('#tutorial-demo .tutorial-cell');
   const finger = $('#tutorial-finger');
   const caption = $('#tutorial-caption');
-  const pos = GRID_POS;
+  const tmOpen = $('#tm-open'), tmFlag = $('#tm-flag');
+  const OFF = 52; // o tabuleiro de exemplo fica abaixo do seletor
+  const at = (x, y, extra = '') => { finger.style.transform = `translate(${x}px, ${y}px) ${extra}`; };
+  const cellPos = (i) => [GRID_POS[i][0], GRID_POS[i][1] + OFF];
+  const press = async (x, y) => {
+    at(x, y, 'scale(0.8)');
+    return waitTutorial(200, myToken);
+  };
   while (myToken === tutorialToken) {
     cells.forEach((c) => c.classList.remove('open', 'flagged'));
-    finger.classList.remove('holding');
-    caption.textContent = t('tutorialTap');
-    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px)`;
-    if (!(await waitTutorial(700, myToken))) break;
-    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px) scale(0.8)`;
-    if (!(await waitTutorial(200, myToken))) break;
-    cells[0].classList.add('open');
-    finger.style.transform = `translate(${pos[0][0]}px, ${pos[0][1]}px)`;
-    if (!(await waitTutorial(900, myToken))) break;
+    tmOpen.classList.add('on'); tmFlag.classList.remove('on');
 
-    caption.textContent = t('tutorialHold');
-    finger.style.transform = `translate(${pos[3][0]}px, ${pos[3][1]}px)`;
-    if (!(await waitTutorial(700, myToken))) break;
-    finger.classList.add('holding');
+    // 1) modo Abrir: tocar numa casa abre
+    caption.textContent = t('tutorialOpen');
+    at(...cellPos(0));
     if (!(await waitTutorial(900, myToken))) break;
+    if (!(await press(...cellPos(0)))) break;
+    cells[0].classList.add('open');
+    at(...cellPos(0));
+    if (!(await waitTutorial(1000, myToken))) break;
+
+    // 2) trocar para Bandeira
+    caption.textContent = t('tutorialFlagSwitch');
+    at(96, 4);
+    if (!(await waitTutorial(900, myToken))) break;
+    if (!(await press(96, 4))) break;
+    tmOpen.classList.remove('on'); tmFlag.classList.add('on');
+    at(96, 4);
+    if (!(await waitTutorial(800, myToken))) break;
+
+    // 3) tocar numa casa poe a bandeira
+    caption.textContent = t('tutorialFlagTap');
+    at(...cellPos(3));
+    if (!(await waitTutorial(900, myToken))) break;
+    if (!(await press(...cellPos(3)))) break;
     cells[3].classList.add('flagged');
-    finger.classList.remove('holding');
-    if (!(await waitTutorial(1200, myToken))) break;
+    at(...cellPos(3));
+    if (!(await waitTutorial(1600, myToken))) break;
   }
 }
-
 async function runTttTutorial(myToken) {
   setTutorialDemo(DEMO_GRID);
   const cells = document.querySelectorAll('#tutorial-demo .tutorial-cell');
