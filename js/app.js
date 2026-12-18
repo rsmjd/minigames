@@ -4,7 +4,7 @@ import {
   loadIdentity, saveIdentity, loadGameScore, saveGameScore,
 } from './storage.js?v=4';
 import { setLang, t } from './i18n.js?v=2';
-import * as sfx from './sounds.js?v=5';
+import * as sfx from './sounds.js?v=6';
 import { createSnakeGame, setDirection as setSnakeDirection, step as stepSnake } from './games/snake.js';
 import { generateSudoku, setCell as setSudokuCell, isSolved as isSudokuSolved, isCellCorrect as isSudokuCellCorrect } from './games/sudoku.js?v=2';
 import { createGame2048, move as moveGame2048 } from './games/2048.js';
@@ -781,7 +781,9 @@ function startSnake() {
   if (!tutorialSeen('snake')) showTutorial('snake');
 }
 function snakeTick() {
+  const scoreBefore = snakeGame.score;
   snakeGame = stepSnake(snakeGame);
+  if (snakeGame.score > scoreBefore && !snakeGame.gameOver) { sfx.playEat(); sfx.vibrate(20); }
   updateSnakeGrid();
   if (snakeGame.gameOver) {
     stopSnakeTimer();
@@ -951,7 +953,7 @@ function setSudokuNumber(n) {
   renderSudoku();
   if (isSudokuSolved(sudokuState)) {
     stopSudokuTimer();
-    sfx.playWin();
+    sfx.playWin(); sfx.vibrate([100, 50, 100, 50, 100]);
     flashResult($('#sudoku-grid'), true);
     const skey = sudokuMode === 'contra_tempo' ? 'sudoku_contra_tempo' : 'sudoku';
     const score = loadGameScore(skey, DIFF_SCORE_DEFAULTS);
