@@ -32,6 +32,7 @@
   "youWin": "Você venceu!",
   "youLose": "Você perdeu!",
   "draw": "Empate!",
+  "solvedCount": "Resolvidos",
   "solved": "Resolvido!",
   "score": "Pontos",
   "minesLabel": "Minas",

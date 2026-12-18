@@ -95,9 +95,11 @@ function renderHubBests() {
   $('#best-snake').textContent = fmtBest(Math.max(snakeScore.facil, snakeScore.medio, snakeScore.dificil));
   const t2048Score = loadGameScore('2048', DIFF_SCORE_DEFAULTS);
   $('#best-2048').textContent = fmtBest(Math.max(t2048Score.facil, t2048Score.medio, t2048Score.dificil));
-  const sudokuScore = loadGameScore('sudoku', DIFF_SCORE_DEFAULTS);
-  const sudokuSolved = sudokuScore.facil + sudokuScore.medio + sudokuScore.dificil;
-  $('#best-sudoku').textContent = sudokuSolved > 0 ? `${t('solved')}: ${sudokuSolved}` : '';
+  const sudokuSolved = ['sudoku', 'sudoku_contra_tempo'].reduce((sum, key) => {
+    const s = loadGameScore(key, DIFF_SCORE_DEFAULTS);
+    return sum + s.facil + s.medio + s.dificil;
+  }, 0);
+  $('#best-sudoku').textContent = sudokuSolved > 0 ? `${t('solvedCount')}: ${sudokuSolved}` : '';
   const tttScore = loadGameScore('ttt', TTT_SCORE_DEFAULTS);
   const tttWins = ORDER.reduce((sum, diff) => sum + tttScore[diff].wins, 0);
   $('#best-ttt').textContent = tttWins > 0 ? `${t('wins')}: ${tttWins}` : '';
@@ -112,7 +114,8 @@ function fmtBest(best) { return best > 0 ? `${t('best')}: ${best}` : ''; }
 
 function applyTexts() {
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
-  document.title = t('title');
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.title = t('hubTitle');
 }
 
 // ----- sessao -----
@@ -186,9 +189,16 @@ function playTimerFx(limitOverride) {
   }
   requestAnimationFrame(frame);
 }
+// reflete modo/dificuldade atuais nos seletores da tela inicial do Campo Minado
+function markStartScreen() {
+  document.querySelectorAll('#mode-select .mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === selectedMode));
+  $('#mode-select').dataset.mode = selectedMode;
+  document.querySelectorAll('.diff-btn').forEach((b) => b.classList.toggle('active', b.dataset.diff === selectedDifficulty));
+}
 function startSession(difficulty) {
   currentDifficulty = difficulty;
   let sess = loadSession(difficulty);
+  if (sess && sess.mode && sess.mode !== selectedMode) sess = null; // jornada e por modo
   if (!sess || sess.matchIndex >= 5) sess = { difficulty, usedSeeds: [], matchIndex: 0, currentGame: null, results: [] };
   if (!sess.currentGame) newGameForSession(sess);
   session = sess;
@@ -212,6 +222,8 @@ function tryResumeSession() {
   session.mode = session.mode || 'livre';
   session.timeLimit = session.timeLimit || TIME_LIMITS[diff];
   selectedDifficulty = diff;
+  selectedMode = session.mode;
+  markStartScreen();
   renderGameScreen();
   showScreen('game');
   if (sess.currentGame.finished) showResultOverlay(sess.currentGame);
@@ -222,7 +234,7 @@ function showResultOverlay(game) {
   const timeSeconds = Math.round((game.endTime - game.startTime) / 1000);
   $('#result-title').textContent = game.win ? '🎉 ' + t('win') : t('lose');
   $('#game-result-overlay').classList.toggle('win', !!game.win);
-  $('#result-time').textContent = `${t('time')}: ${timeSeconds}s`;
+  $('#result-time').textContent = `${t('time')}: ${fmtClock(timeSeconds)}`;
   $('#btn-result-next').textContent = session.matchIndex >= 5 ? t('sessionDone') : t('nextMatch');
   // ao perder, nao ha "proxima partida": a jornada de 5 recomeca do zero
   $('#btn-result-next').hidden = !game.win;
@@ -660,7 +672,7 @@ function advanceMatch() {
 function renderSessionEnd() {
   const wins = session.results.filter((r) => r.win);
   const best = wins.length ? Math.min(...wins.map((r) => r.time)) : null;
-  $('#session-best-time').textContent = best == null ? t('noTimeYet') : `${best}s`;
+  $('#session-best-time').textContent = best == null ? t('noTimeYet') : fmtClock(best);
 }
 
 // ----- entrada no grid (mouse + toque, spec secao 5 e 8) -----
@@ -742,9 +754,9 @@ function updateSnakeGrid() {
     snakeCells[idx].className = 'cell open ' + (i === 0 ? 'snake-head' : 'snake-body');
   });
   $('#snake-score').textContent = `${snakeGame.score}`;
-  $('#snake-best').textContent = `${loadGameScore('snake', DIFF_SCORE_DEFAULTS)[snakeDifficulty]}`;
+  $('#snake-best').textContent = `${Math.max(loadGameScore('snake', DIFF_SCORE_DEFAULTS)[snakeDifficulty], snakeGame.score)}`;
   const seconds = snakeStartTime ? Math.floor((Date.now() - snakeStartTime) / 1000) : 0;
-  $('#snake-time').textContent = `${seconds}s`;
+  $('#snake-time').textContent = fmtClock(seconds);
   updateSnakeLock();
 }
 // partida em andamento (ja se moveu e nao perdeu): trava dificuldade e reiniciar
@@ -752,6 +764,12 @@ function snakeInProgress() { return !!snakeStartTime && !snakeGame.gameOver; }
 function updateSnakeLock() {
   const lock = snakeInProgress();
   $('#btn-snake-restart').disabled = lock;
+}
+// grava o recorde (tambem ao sair no meio da partida, para o Placar bater com o jogo)
+function saveSnakeRecord() {
+  if (!snakeGame) return;
+  const score = loadGameScore('snake', DIFF_SCORE_DEFAULTS);
+  if (snakeGame.score > score[snakeDifficulty]) { score[snakeDifficulty] = snakeGame.score; saveGameScore('snake', score); }
 }
 function stopSnakeTimer() { if (snakeTimer) clearInterval(snakeTimer); snakeTimer = null; }
 function startSnake() {
@@ -770,8 +788,7 @@ function snakeTick() {
     stopSnakeTimer();
     sfx.playLose(); sfx.vibrate([200, 80, 200]);
     flashResult($('#snake-grid').closest('.grid-wrap'), false);
-    const score = loadGameScore('snake', DIFF_SCORE_DEFAULTS);
-    if (snakeGame.score > score[snakeDifficulty]) { score[snakeDifficulty] = snakeGame.score; saveGameScore('snake', score); }
+    saveSnakeRecord();
     updateSnakeGrid();
   }
 }
@@ -839,10 +856,17 @@ function render2048() {
 function start2048() {
   game2048 = createGame2048(T2048_SIZES[t2048Difficulty]);
   started2048 = false;
+  won2048Announced = false;
   render2048();
   if (!tutorialSeen('t2048')) showTutorial('t2048');
 }
+function save2048Record() {
+  const score = loadGameScore('2048', DIFF_SCORE_DEFAULTS);
+  if (game2048.score > score[t2048Difficulty]) { score[t2048Difficulty] = game2048.score; saveGameScore('2048', score); }
+}
+let won2048Announced = false;
 function move2048(dir) {
+  if (game2048.gameOver) return;
   const gridBefore = JSON.stringify(game2048.grid);
   game2048 = moveGame2048(game2048, dir);
   if (JSON.stringify(game2048.grid) !== gridBefore) started2048 = true;
@@ -850,9 +874,9 @@ function move2048(dir) {
   if (game2048.gameOver) {
     sfx.playLose();
     flashResult($('#t2048-grid'), false);
-    const score = loadGameScore('2048', DIFF_SCORE_DEFAULTS);
-    if (game2048.score > score[t2048Difficulty]) { score[t2048Difficulty] = game2048.score; saveGameScore('2048', score); }
-  } else if (game2048.won) {
+    save2048Record();
+  } else if (game2048.won && !won2048Announced) {
+    won2048Announced = true;
     sfx.playWin();
     flashResult($('#t2048-grid'), true);
   }
@@ -908,7 +932,7 @@ function updateSudokuTime() {
       renderSudoku();
     }
   } else {
-    $('#sudoku-time').textContent = `${seconds}s`;
+    $('#sudoku-time').textContent = fmtClock(seconds);
   }
 }
 function startSudoku() {
@@ -923,7 +947,7 @@ function startSudoku() {
   if (!tutorialSeen('sudoku')) showTutorial('sudoku');
 }
 function setSudokuNumber(n) {
-  if (!sudokuSelected || sudokuLost) return;
+  if (!sudokuSelected || sudokuLost || isSudokuSolved(sudokuState)) return;
   sudokuState = setSudokuCell(sudokuState, sudokuSelected.r, sudokuSelected.c, n);
   renderSudoku();
   if (isSudokuSolved(sudokuState)) {
@@ -1039,13 +1063,13 @@ function updateMemoryTime() {
   const seconds = memoryStartTime ? Math.floor((Date.now() - memoryStartTime) / 1000) : 0;
   if (memoryMode === 'contra_tempo') {
     const remaining = Math.max(0, MEMORY_TIME_LIMITS[memoryDifficulty] - seconds);
-    $('#memory-time').textContent = `${remaining}s`;
+    $('#memory-time').textContent = fmtClock(remaining);
     if (remaining <= 0 && !memoryState.finished) {
       memoryState = memoryTimeUp(memoryState);
       renderMemory();
     }
   } else {
-    $('#memory-time').textContent = `${seconds}s`;
+    $('#memory-time').textContent = fmtClock(seconds);
   }
 }
 function startMemory() {
@@ -1100,7 +1124,7 @@ function renderScoreboard() {
   const minesBody = MODES.map((mode) => {
     const pills = ORDER.map((diff) => {
       const score = loadScore(diff, mode);
-      const bestTime = score.bestTime == null ? t('noTimeYet') : `${score.bestTime}s`;
+      const bestTime = score.bestTime == null ? t('noTimeYet') : fmtClock(score.bestTime);
       return diffPill(diff, score.wins, `${bestTime} · 🔥${score.bestStreak}`);
     }).join('');
     return scoreModeSection(mode, pills);
@@ -1120,7 +1144,7 @@ function renderScoreboard() {
   const tttScore = loadGameScore('ttt', TTT_SCORE_DEFAULTS);
   const tttPills = ORDER.map((diff) => {
     const s = tttScore[diff];
-    return diffPill(diff, s.wins, `${s.draws}E ${s.losses}D`);
+    return diffPill(diff, s.wins, `🤝${s.draws} 💔${s.losses}`);
   }).join('');
 
   const memoryBody = MODES.map((mode) => {
@@ -1367,14 +1391,14 @@ async function init() {
   eraseBtn.addEventListener('click', () => setSudokuNumber(0));
   $('#sudoku-numpad').appendChild(eraseBtn);
 
-  $('#btn-back-snake').addEventListener('click', () => { stopSnakeTimer(); showScreen('intro'); });
+  $('#btn-back-snake').addEventListener('click', () => { saveSnakeRecord(); stopSnakeTimer(); showScreen('intro'); });
   $('#btn-snake-restart').addEventListener('click', () => { if (!snakeInProgress()) startSnake(); });
   $('#snake-up').addEventListener('click', () => setSnakeDir({ x: 0, y: -1 }));
   $('#snake-down').addEventListener('click', () => setSnakeDir({ x: 0, y: 1 }));
   $('#snake-left').addEventListener('click', () => setSnakeDir({ x: -1, y: 0 }));
   $('#snake-right').addEventListener('click', () => setSnakeDir({ x: 1, y: 0 }));
 
-  $('#btn-back-2048').addEventListener('click', () => showScreen('intro'));
+  $('#btn-back-2048').addEventListener('click', () => { save2048Record(); showScreen('intro'); });
   $('#btn-2048-restart').addEventListener('click', start2048);
   $('#t2048-up').addEventListener('click', () => move2048('up'));
   $('#t2048-down').addEventListener('click', () => move2048('down'));

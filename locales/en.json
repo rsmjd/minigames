@@ -32,6 +32,7 @@
   "youWin": "You won!",
   "youLose": "You lost!",
   "draw": "Draw!",
+  "solvedCount": "Solved",
   "solved": "Solved!",
   "score": "Score",
   "minesLabel": "Mines",

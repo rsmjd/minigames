@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Minigames</title>
-<link rel="stylesheet" href="css/style.css?v=38" />
+<link rel="stylesheet" href="css/style.css?v=39" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-512.png" />
@@ -84,7 +84,7 @@
   <section id="screen-snake" class="screen">
         <header class="game-header">
       <div class="game-header-top gh-mine">
-        <button id="btn-back-snake" class="pill-btn" aria-label="Voltar"><span>&larr;</span></button>
+        <button id="btn-back-snake" class="pill-btn" aria-label="Voltar" data-i18n-aria="back"><span>&larr;</span></button>
         <div class="match-title">
           <span class="gh-title"><span>🐍</span> <span data-i18n="gameSnake">Jogo da Cobrinha</span></span>
         </div>
@@ -96,7 +96,7 @@
         <div class="stat"><span class="stat-icon">🏆</span><div class="stat-text"><b id="snake-best">0</b><small data-i18n="best">Recorde</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">⏱️</span><div class="stat-text"><b id="snake-time">0s</b><small data-i18n="time">Tempo</small></div></div>
-        <button id="btn-snake-restart" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
+        <button id="btn-snake-restart" class="icon-tool" aria-label="Reiniciar" data-i18n-aria="restart"><span>&#8635;</span></button>
       </div>
     </header>
     <div class="grid-wrap">
@@ -115,7 +115,7 @@
   <section id="screen-sudoku" class="screen">
         <header class="game-header">
       <div class="game-header-top gh-mine">
-        <button id="btn-back-sudoku" class="pill-btn" aria-label="Voltar"><span>&larr;</span></button>
+        <button id="btn-back-sudoku" class="pill-btn" aria-label="Voltar" data-i18n-aria="back"><span>&larr;</span></button>
         <div class="match-title">
           <span class="gh-title"><span>🔢</span> <span data-i18n="gameSudoku">Sudoku</span></span>
           <span id="sudoku-status" class="gh-sub"></span>
@@ -124,7 +124,7 @@
       </div>
       <div class="stats-panel">
         <div class="stat"><span class="stat-icon">⏱️</span><div class="stat-text"><b id="sudoku-time">0s</b><small data-i18n="time">Tempo</small></div></div>
-        <button id="btn-sudoku-new" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
+        <button id="btn-sudoku-new" class="icon-tool" aria-label="Reiniciar" data-i18n-aria="restart"><span>&#8635;</span></button>
       </div>
     </header>
     <div id="sudoku-grid" class="sudoku-grid"></div>
@@ -134,7 +134,7 @@
   <section id="screen-2048" class="screen">
         <header class="game-header">
       <div class="game-header-top gh-mine">
-        <button id="btn-back-2048" class="pill-btn" aria-label="Voltar"><span>&larr;</span></button>
+        <button id="btn-back-2048" class="pill-btn" aria-label="Voltar" data-i18n-aria="back"><span>&larr;</span></button>
         <div class="match-title">
           <span class="gh-title"><span>🎮</span> <span data-i18n="game2048">2048</span></span>
         </div>
@@ -144,7 +144,7 @@
         <div class="stat"><span class="stat-icon">🎯</span><div class="stat-text"><b id="t2048-score">0</b><small data-i18n="score">Pontos</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">🏆</span><div class="stat-text"><b id="t2048-best">0</b><small data-i18n="best">Recorde</small></div></div>
-        <button id="btn-2048-restart" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
+        <button id="btn-2048-restart" class="icon-tool" aria-label="Reiniciar" data-i18n-aria="restart"><span>&#8635;</span></button>
       </div>
     </header>
     <div id="t2048-grid" class="t2048-grid"></div>
@@ -161,7 +161,7 @@
   <section id="screen-ttt" class="screen">
         <header class="game-header">
       <div class="game-header-top gh-mine">
-        <button id="btn-back-ttt" class="pill-btn" aria-label="Voltar"><span>&larr;</span></button>
+        <button id="btn-back-ttt" class="pill-btn" aria-label="Voltar" data-i18n-aria="back"><span>&larr;</span></button>
         <div class="match-title">
           <span class="gh-title"><span>❌</span> <span data-i18n="gameTtt">Jogo da Velha</span></span>
           <span id="ttt-status" class="gh-sub"></span>
@@ -174,7 +174,7 @@
         <div class="stat"><span class="stat-icon">💔</span><div class="stat-text"><b id="ttt-losses">0</b><small data-i18n="losses">Derrotas</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">🤝</span><div class="stat-text"><b id="ttt-draws">0</b><small data-i18n="draws">Empates</small></div></div>
-        <button id="btn-ttt-restart" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
+        <button id="btn-ttt-restart" class="icon-tool" aria-label="Reiniciar" data-i18n-aria="restart"><span>&#8635;</span></button>
       </div>
     </header>
     <div id="ttt-grid" class="ttt-grid"></div>
@@ -183,7 +183,7 @@
   <section id="screen-memory" class="screen">
         <header class="game-header">
       <div class="game-header-top gh-mine">
-        <button id="btn-back-memory" class="pill-btn" aria-label="Voltar"><span>&larr;</span></button>
+        <button id="btn-back-memory" class="pill-btn" aria-label="Voltar" data-i18n-aria="back"><span>&larr;</span></button>
         <div class="match-title">
           <span class="gh-title"><span>🍎</span> <span data-i18n="gameMemory">Jogo da Memória</span></span>
         </div>
@@ -195,7 +195,7 @@
         <div class="stat"><span class="stat-icon">🏆</span><div class="stat-text"><b id="memory-best">-</b><small data-i18n="best">Recorde</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">⏱️</span><div class="stat-text"><b id="memory-time">0s</b><small data-i18n="time">Tempo</small></div></div>
-        <button id="btn-memory-new" class="icon-tool" aria-label="Reiniciar"><span>&#8635;</span></button>
+        <button id="btn-memory-new" class="icon-tool" aria-label="Reiniciar" data-i18n-aria="restart"><span>&#8635;</span></button>
       </div>
     </header>
     <div id="memory-grid" class="memory-grid"></div>
@@ -252,25 +252,25 @@
   <section id="screen-game" class="screen">
     <header class="game-header">
       <div class="game-header-top gh-mine">
-        <button id="btn-back-game" class="pill-btn" aria-label="Voltar"><span>←</span> <span data-i18n="back">Voltar</span></button>
+        <button id="btn-back-game" class="pill-btn" aria-label="Voltar" data-i18n-aria="back"><span>←</span> <span data-i18n="back">Voltar</span></button>
         <div class="match-title">
           <span id="match-indicator"></span>
           <div id="match-dots" class="match-dots" aria-hidden="true"></div>
         </div>
-        <button id="btn-tutorial" class="pill-btn tutorial-btn" aria-label="Ajuda" data-i18n="help">Ajuda</button>
+        <button id="btn-tutorial" class="pill-btn tutorial-btn" aria-label="Ajuda" data-i18n-aria="help" data-i18n="help">Ajuda</button>
       </div>
       <div class="stats-panel">
         <div class="stat"><span class="stat-icon">🚩</span><div class="stat-text"><b id="mines-left">0</b><small data-i18n="minesLeft">Minas</small></div></div>
         <div class="stat-sep"></div>
         <div class="stat"><span class="stat-icon">⏱️</span><div class="stat-text"><b id="timer">0:00</b><small data-i18n="time">Tempo</small></div></div>
-        <button id="btn-hint" class="icon-tool" aria-label="Dica"><span>💡</span></button>
+        <button id="btn-hint" class="icon-tool" aria-label="Dica" data-i18n-aria="hint"><span>💡</span></button>
       </div>
       <div class="game-actions">
         <div class="mode-toggle" role="group">
           <button id="btn-open" class="on" aria-pressed="true"><span>⛏️</span> <span data-i18n="openMode">Abrir</span></button>
           <button id="btn-flag" class="flag-toggle" aria-pressed="false"><span>🚩</span> <span data-i18n="flagMode">Bandeira</span></button>
         </div>
-        <button id="btn-restart" class="icon-tool" aria-label="Reiniciar partida"><span>↻</span></button>
+        <button id="btn-restart" class="icon-tool" aria-label="Reiniciar partida" data-i18n-aria="restart"><span>↻</span></button>
       </div>
     </header>
     <div id="grid-wrap" class="grid-wrap">
@@ -318,7 +318,7 @@
   <section id="screen-scoreboard" class="screen">
     <header class="game-header">
       <div class="game-header-top gh-mine">
-        <button id="btn-scoreboard-back" class="pill-btn" aria-label="Voltar"><span>&larr;</span></button>
+        <button id="btn-scoreboard-back" class="pill-btn" aria-label="Voltar" data-i18n-aria="back"><span>&larr;</span></button>
         <div class="match-title"><span class="gh-title"><span>🏆</span> <span data-i18n="scoreboard">Placar</span></span></div>
       </div>
     </header>
@@ -328,7 +328,7 @@
   <section id="screen-settings" class="screen">
     <header class="game-header">
       <div class="game-header-top gh-mine">
-        <button id="btn-settings-back" class="pill-btn" aria-label="Voltar"><span>&larr;</span></button>
+        <button id="btn-settings-back" class="pill-btn" aria-label="Voltar" data-i18n-aria="back"><span>&larr;</span></button>
         <div class="match-title"><span class="gh-title"><span>⚙️</span> <span data-i18n="settings">Configurações</span></span></div>
       </div>
     </header>
@@ -342,7 +342,7 @@
   </section>
 
 </main>
-<script type="module" src="js/app.js?v=45"></script>
+<script type="module" src="js/app.js?v=49"></script>
 </body>
 </html>
 
