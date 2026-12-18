@@ -139,10 +139,10 @@ function restartJourney() {
 
 // ===== efeito ao escolher "Contra o Tempo": relogio maluco em contagem regressiva =====
 let timerFxBusy = false;
-function playTimerFx() {
+function playTimerFx(limitOverride) {
   if (timerFxBusy) return;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const limit = TIME_LIMITS[selectedDifficulty] || TIME_LIMITS.facil;
+  const limit = limitOverride || TIME_LIMITS[selectedDifficulty] || TIME_LIMITS.facil;
   sfx.vibrate([40, 40, 40, 40, 120]);
   if (reduced) { sfx.playTimerStart(); return; }
   timerFxBusy = true;
@@ -791,6 +791,7 @@ let introGame = null, introDiff = 'medio', introMode = 'livre';
 function markIntro() {
   document.querySelectorAll('#intro-diff .mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.diff === introDiff));
   document.querySelectorAll('#intro-mode .mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === introMode));
+  $('#intro-mode').dataset.mode = introMode;
 }
 function openIntro(game) {
   const cfg = INTRO_GAMES[game];
@@ -1225,8 +1226,10 @@ async function init() {
     markIntro();
   }));
   document.querySelectorAll('#intro-mode .mode-btn').forEach((btn) => btn.addEventListener('click', () => {
+    const changed = introMode !== btn.dataset.mode;
     introMode = btn.dataset.mode;
     markIntro();
+    if (changed && introMode === 'contra_tempo') playTimerFx(MEMORY_TIME_LIMITS[introDiff]);
   }));
   $('#btn-intro-play').addEventListener('click', () => {
     const cfg = INTRO_GAMES[introGame];

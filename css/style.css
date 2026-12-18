@@ -755,3 +755,8 @@ select {
 .stats-panel .icon-tool { margin-left: auto; }
 
 #intro-diff .mode-btn, #intro-mode .mode-btn { align-items: center; justify-content: center; text-align: center; }
+
+[hidden] { display: none !important; }
+#intro-mode[data-mode="contra_tempo"] .mode-btn.active { background: linear-gradient(135deg, #ff3b3b33, #ffb02033); color: #ff9a9a; box-shadow: inset 0 0 0 1px #ff3b3b, 0 0 12px #ff3b3b77; animation: timedPulse 1.4s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { #intro-mode[data-mode="contra_tempo"] .mode-btn.active { animation: none; } }
+
