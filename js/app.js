@@ -738,10 +738,10 @@ function updateSnakeGrid() {
     const idx = s.x + s.y * SNAKE_SIZE;
     snakeCells[idx].className = 'cell open ' + (i === 0 ? 'snake-head' : 'snake-body');
   });
-  $('#snake-score').textContent = `${t('score')}: ${snakeGame.score}`;
-  $('#snake-best').textContent = `${t('best')}: ${loadGameScore('snake', DIFF_SCORE_DEFAULTS)[snakeDifficulty]}`;
+  $('#snake-score').textContent = `${snakeGame.score}`;
+  $('#snake-best').textContent = `${loadGameScore('snake', DIFF_SCORE_DEFAULTS)[snakeDifficulty]}`;
   const seconds = snakeStartTime ? Math.floor((Date.now() - snakeStartTime) / 1000) : 0;
-  $('#snake-time').textContent = `${t('time')}: ${seconds}s`;
+  $('#snake-time').textContent = `${seconds}s`;
 }
 function stopSnakeTimer() { if (snakeTimer) clearInterval(snakeTimer); snakeTimer = null; }
 function startSnake() {
@@ -782,9 +782,9 @@ function render2048() {
     if (v) { el.dataset.v = v; el.textContent = v; }
     grid.appendChild(el);
   }));
-  $('#t2048-score').textContent = `${t('score')}: ${game2048.score}`;
+  $('#t2048-score').textContent = `${game2048.score}`;
   const best = Math.max(loadGameScore('2048', DIFF_SCORE_DEFAULTS)[t2048Difficulty], game2048.score);
-  $('#t2048-best').textContent = `${t('best')}: ${best}`;
+  $('#t2048-best').textContent = `${best}`;
 }
 function start2048() {
   game2048 = createGame2048(T2048_SIZES[t2048Difficulty]);
@@ -841,7 +841,7 @@ function selectSudokuCell(r, c) {
 function stopSudokuTimer() { if (sudokuTimer) clearInterval(sudokuTimer); sudokuTimer = null; }
 function updateSudokuTime() {
   const seconds = sudokuStartTime ? Math.floor((Date.now() - sudokuStartTime) / 1000) : 0;
-  $('#sudoku-time').textContent = `${t('time')}: ${seconds}s`;
+  $('#sudoku-time').textContent = `${seconds}s`;
 }
 function startSudoku() {
   sudokuState = generateSudoku(Math.floor(Math.random() * 1e9), SUDOKU_HOLES[sudokuDifficulty]);
@@ -889,7 +889,9 @@ function renderTtt() {
   else if (tttState.draw) status = t('draw');
   $('#ttt-status').textContent = status;
   const s = loadGameScore('ttt', TTT_SCORE_DEFAULTS)[tttDifficulty];
-  $('#ttt-tally').textContent = `${t('wins')}: ${s.wins} ${t('losses')}: ${s.losses} ${t('draws')}: ${s.draws}`;
+  $('#ttt-wins').textContent = s.wins;
+  $('#ttt-losses').textContent = s.losses;
+  $('#ttt-draws').textContent = s.draws;
 }
 function startTtt() {
   tttState = createGameTtt();
@@ -940,7 +942,7 @@ function renderMemory() {
     el.classList.toggle('matched', card.matched);
     el.classList.toggle('revealed', faceUp && !card.matched);
   });
-  $('#memory-moves').textContent = `${t('moves')}: ${memoryState.moves}`;
+  $('#memory-moves').textContent = String(memoryState.moves);
   if (memoryState.finished && memoryState.win) {
     stopMemoryTimer();
     const score = loadGameScore(`memory_${memoryMode}`, { facil: null, medio: null, dificil: null });
@@ -958,20 +960,20 @@ function renderMemory() {
 function updateMemoryBest() {
   const score = loadGameScore(`memory_${memoryMode}`, { facil: null, medio: null, dificil: null });
   const best = score[memoryDifficulty];
-  $('#memory-best').textContent = best != null ? `${t('best')}: ${best}` : '';
+  $('#memory-best').textContent = best != null ? String(best) : '-';
 }
 function stopMemoryTimer() { if (memoryTimer) clearInterval(memoryTimer); memoryTimer = null; }
 function updateMemoryTime() {
   const seconds = memoryStartTime ? Math.floor((Date.now() - memoryStartTime) / 1000) : 0;
   if (memoryMode === 'contra_tempo') {
     const remaining = Math.max(0, MEMORY_TIME_LIMITS[memoryDifficulty] - seconds);
-    $('#memory-time').textContent = `${t('time')}: ${remaining}s`;
+    $('#memory-time').textContent = `${remaining}s`;
     if (remaining <= 0 && !memoryState.finished) {
       memoryState = memoryTimeUp(memoryState);
       renderMemory();
     }
   } else {
-    $('#memory-time').textContent = `${t('time')}: ${seconds}s`;
+    $('#memory-time').textContent = `${seconds}s`;
   }
 }
 function startMemory() {
