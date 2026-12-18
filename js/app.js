@@ -580,19 +580,7 @@ function sizeGrid() {
   const wrapW = $('#grid-wrap').clientWidth;
   const fit = wrapW ? Math.floor((wrapW - 14 - 2 * (cols - 1)) / cols) : 40;
   const auto = cols <= 9 ? Math.min(56, Math.max(30, fit)) : Math.min(48, Math.max(40, fit));
-  // o jogador ajusta com os botoes − / + (cada passo = 6px), e o nivel fica salvo
-  const step = clampZoom(prefs.mineZoom || 0);
-  const size = Math.min(80, Math.max(24, auto + step * ZOOM_STEP_PX));
-  grid.style.setProperty('--cell', size + 'px');
-  $('#btn-zoom-out').disabled = step <= ZOOM_MIN;
-  $('#btn-zoom-in').disabled = step >= ZOOM_MAX || size >= 80;
-}
-const ZOOM_STEP_PX = 6, ZOOM_MIN = -2, ZOOM_MAX = 8;
-function clampZoom(n) { return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(n))); }
-function changeZoom(delta) {
-  prefs.mineZoom = clampZoom((prefs.mineZoom || 0) + delta);
-  savePrefs(prefs);
-  sizeGrid();
+  grid.style.setProperty('--cell', auto + 'px');
 }
 
 function openCellEl(el) {
@@ -1193,8 +1181,6 @@ async function init() {
   $('#btn-hint').addEventListener('click', () => doAction({ type: 'dica' }));
   $('#btn-flag').addEventListener('click', () => setFlagMode(true));
   $('#btn-open').addEventListener('click', () => setFlagMode(false));
-  $('#btn-zoom-out').addEventListener('click', () => changeZoom(-1));
-  $('#btn-zoom-in').addEventListener('click', () => changeZoom(1));
   window.addEventListener('resize', sizeGrid);
   $('#btn-restart').addEventListener('click', () => { const g = session.currentGame; if (g.started && !g.finished && !window.confirm(t('confirmRestart'))) return; restartCurrentMatch(); persistSession(); renderGameScreen(); });
   $('#btn-result-restart').addEventListener('click', () => { hideResultOverlay(); restartCurrentMatch(); persistSession(); renderGameScreen(); });
