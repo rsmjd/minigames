@@ -126,6 +126,17 @@ function restartCurrentMatch() {
   session.currentGame = createGame({ difficulty: session.difficulty, width: cfg.width, height: cfg.height, mines: cfg.mines, seed });
 }
 
+// recomeca a jornada de 5 partidas do zero (usado ao reiniciar e ao perder)
+function restartJourney() {
+  const mode = session && session.mode ? session.mode : selectedMode;
+  selectedMode = mode;
+  hideResultOverlay();
+  stopTimer();
+  setFlagMode(false);
+  clearSession(currentDifficulty);
+  startSession(currentDifficulty);
+}
+
 function startSession(difficulty) {
   currentDifficulty = difficulty;
   let sess = loadSession(difficulty);
@@ -163,6 +174,11 @@ function showResultOverlay(game) {
   $('#result-title').textContent = game.win ? t('win') : t('lose');
   $('#result-time').textContent = `${t('time')}: ${timeSeconds}s`;
   $('#btn-result-next').textContent = session.matchIndex >= 5 ? t('sessionDone') : t('nextMatch');
+  // ao perder, nao ha "proxima partida": a jornada de 5 recomeca do zero
+  $('#btn-result-next').hidden = !game.win;
+  $('#btn-result-restart').textContent = game.win ? t('restart') : t('restartJourney');
+  $('#btn-result-restart').classList.toggle('primary', !game.win);
+  $('#result-note').textContent = game.win ? '' : t('journeyLost');
   $('#game-result-overlay').classList.add('show');
   flashResult($('#grid-wrap'), game.win);
 }
@@ -1189,8 +1205,8 @@ async function init() {
   $('#btn-flag').addEventListener('click', () => setFlagMode(true));
   $('#btn-open').addEventListener('click', () => setFlagMode(false));
   window.addEventListener('resize', sizeGrid);
-  $('#btn-restart').addEventListener('click', () => { const g = session.currentGame; if (g.started && !g.finished && !window.confirm(t('confirmRestart'))) return; restartCurrentMatch(); persistSession(); renderGameScreen(); });
-  $('#btn-result-restart').addEventListener('click', () => { hideResultOverlay(); restartCurrentMatch(); persistSession(); renderGameScreen(); });
+  $('#btn-restart').addEventListener('click', () => { const g = session.currentGame; if ((g.started || session.matchIndex > 0) && !g.finished && !window.confirm(t('confirmRestart'))) return; restartJourney(); });
+  $('#btn-result-restart').addEventListener('click', () => restartJourney());
   $('#btn-result-next').addEventListener('click', () => { hideResultOverlay(); advanceMatch(); });
   $('#btn-play-again').addEventListener('click', () => { clearSession(currentDifficulty); startSession(currentDifficulty); });
   $('#btn-change-difficulty').addEventListener('click', () => showScreen('start'));
