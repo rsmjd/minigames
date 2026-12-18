@@ -780,7 +780,17 @@ function setSnakeDir(dir) {
   updateSnakeLock();
 }
 
+// trava seletores de dificuldade/modo e o botao de reiniciar enquanto a partida esta em andamento
+function setGameLock(lock, restartSel, ...selectSels) {
+  $(restartSel).disabled = lock;
+  selectSels.forEach((s) => {
+    $(s).classList.toggle('locked', lock);
+    document.querySelectorAll(s + ' .mode-btn').forEach((b) => { b.disabled = lock; });
+  });
+}
+
 // ----- 2048 -----
+let started2048 = false;
 function render2048() {
   const grid = $('#t2048-grid');
   grid.innerHTML = '';
@@ -794,14 +804,18 @@ function render2048() {
   $('#t2048-score').textContent = `${game2048.score}`;
   const best = Math.max(loadGameScore('2048', DIFF_SCORE_DEFAULTS)[t2048Difficulty], game2048.score);
   $('#t2048-best').textContent = `${best}`;
+  setGameLock(started2048 && !game2048.gameOver, '#btn-2048-restart', '#t2048-diff-select');
 }
 function start2048() {
   game2048 = createGame2048(T2048_SIZES[t2048Difficulty]);
+  started2048 = false;
   render2048();
   if (!tutorialSeen('t2048')) showTutorial('t2048');
 }
 function move2048(dir) {
+  const gridBefore = JSON.stringify(game2048.grid);
   game2048 = moveGame2048(game2048, dir);
+  if (JSON.stringify(game2048.grid) !== gridBefore) started2048 = true;
   render2048();
   if (game2048.gameOver) {
     sfx.playLose();
@@ -840,7 +854,10 @@ function renderSudoku() {
     el.classList.toggle('wrong', val !== 0 && !sudokuState.given[r][c] && !isSudokuCellCorrect(sudokuState, r, c));
     el.classList.toggle('selected', !!sudokuSelected && sudokuSelected.r === r && sudokuSelected.c === c);
   }
-  $('#sudoku-status').textContent = isSudokuSolved(sudokuState) ? t('solved') : '';
+  const solved = isSudokuSolved(sudokuState);
+  $('#sudoku-status').textContent = solved ? t('solved') : '';
+  const touched = sudokuState.puzzle.some((row, r) => row.some((v, c) => v !== 0 && !sudokuState.given[r][c]));
+  setGameLock(touched && !solved, '#btn-sudoku-new', '#sudoku-diff-select');
 }
 function selectSudokuCell(r, c) {
   if (sudokuState.given[r][c]) return;
@@ -901,6 +918,7 @@ function renderTtt() {
   $('#ttt-wins').textContent = s.wins;
   $('#ttt-losses').textContent = s.losses;
   $('#ttt-draws').textContent = s.draws;
+  setGameLock(tttState.board.some(Boolean) && !tttState.winner && !tttState.draw, '#btn-ttt-restart', '#ttt-diff-select');
 }
 function startTtt() {
   tttState = createGameTtt();
@@ -965,6 +983,7 @@ function renderMemory() {
     flashResult($('#memory-grid'), false);
   }
   updateMemoryBest();
+  setGameLock((memoryState.moves > 0 || memoryState.revealed.length > 0) && !memoryState.finished, '#btn-memory-new', '#memory-diff-select', '#memory-mode-select');
 }
 function updateMemoryBest() {
   const score = loadGameScore(`memory_${memoryMode}`, { facil: null, medio: null, dificil: null });
