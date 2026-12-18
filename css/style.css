@@ -613,3 +613,20 @@ select {
   font-size: 0; display: inline-flex; align-items: center; justify-content: center;
 }
 .game-header-stats button::before { content: "\21BB"; font-size: 1.5rem; line-height: 1; color: var(--text); }
+
+/* ===== Campo Minado: cabecalho em 3 linhas (topo, status, acoes) + barra do tabuleiro ===== */
+#screen-game .game-header-stats span { flex: 1 1 0; }
+#screen-game .game-actions { gap: 0.5rem; }
+#screen-game .game-actions .flag-toggle { flex: 1 1 auto; min-height: 48px; border-radius: 999px; font-size: 0.95rem; }
+#screen-game .game-actions #btn-hint, #screen-game .game-actions #btn-restart {
+  flex: none; width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 999px;
+  font-size: 0; display: inline-flex; align-items: center; justify-content: center;
+}
+#btn-hint::before { content: "\1F4A1"; font-size: 1.3rem; line-height: 1; }
+#btn-restart::before { content: "\21BB"; font-size: 1.5rem; line-height: 1; color: var(--text); }
+.board-bar { width: 100%; display: flex; align-items: center; gap: 0.6rem; }
+.board-bar .howto-caption { flex: 1; text-align: left; margin: 0; font-size: 0.72rem; line-height: 1.25; }
+#screen-game .board-bar { margin: 0.1rem 0; }
+.zoom-group { display: flex; gap: 0.25rem; padding: 0.2rem; background: #0a0d1e; border: 1px solid #2a3360; border-radius: 999px; }
+.zoom-group .zoom-btn { width: 44px; height: 40px; min-height: 40px; padding: 0; border: none; background: transparent; border-radius: 999px; font-size: 1.4rem; }
+#screen-game .board-bar .howto-caption { margin: 0; text-align: left; }
