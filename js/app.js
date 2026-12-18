@@ -18,8 +18,6 @@ const DIFFICULTIES = {
 };
 const ORDER = ['facil', 'medio', 'dificil'];
 const LABEL_KEY = { facil: 'difficultyEasy', medio: 'difficultyMedium', dificil: 'difficultyHard' };
-const LONG_PRESS_MS = 500;
-const MOVE_THRESHOLD = 12;
 const SNAKE_SIZE = 14;
 const TIME_LIMITS = { facil: 60, medio: 180, dificil: 300 };
 const MEMORY_PAIRS = { facil: 6, medio: 8, dificil: 10 };
@@ -216,6 +214,9 @@ function updateGrid() {
 function renderGameScreen() {
   hideResultOverlay();
   buildGrid();
+  setFlagMode(false);
+  sizeGrid();
+  requestAnimationFrame(sizeGrid); // a tela pode ainda nao estar visivel (largura 0)
   updateGrid();
   updateHud();
   startTimer();
@@ -539,37 +540,52 @@ function renderSessionEnd() {
 function setupGridInput(grid) {
   grid.addEventListener('click', (e) => {
     const cell = e.target.closest('.cell');
-    if (cell) openCellEl(cell);
-  });
-  grid.addEventListener('contextmenu', (e) => {
-    const cell = e.target.closest('.cell');
     if (!cell) return;
-    e.preventDefault();
-    flagCellEl(cell);
+    if (flagMode) flagCellEl(cell);
+    else openCellEl(cell);
   });
-
-  let touch = null;
-  grid.addEventListener('touchstart', (e) => {
+  // botao direito do mouse; no celular o "segurar" dispara este evento tambem,
+  // entao ele so serve para o mouse (a bandeira no toque e o botao 🚩).
+  grid.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (e.pointerType === 'touch' || e.sourceCapabilities?.firesTouchEvents) return;
     const cell = e.target.closest('.cell');
-    if (!cell) { touch = null; return; }
-    const t0 = e.touches[0];
-    touch = { x: t0.clientX, y: t0.clientY, time: Date.now(), el: cell, moved: false };
-  }, { passive: true });
-
-  grid.addEventListener('touchmove', (e) => {
-    if (!touch) return;
-    const t0 = e.touches[0];
-    if (Math.hypot(t0.clientX - touch.x, t0.clientY - touch.y) > MOVE_THRESHOLD) touch.moved = true;
-  }, { passive: true });
-
-  grid.addEventListener('touchend', (e) => {
-    if (!touch || touch.moved) { touch = null; return; }
-    const duration = Date.now() - touch.time;
-    e.preventDefault();
-    if (duration >= LONG_PRESS_MS) flagCellEl(touch.el);
-    else openCellEl(touch.el);
-    touch = null;
+    if (cell) flagCellEl(cell);
   });
+}
+
+// Modo bandeira: com ele ligado, tocar numa casa poe/tira a bandeira em vez de abrir.
+let flagMode = false;
+function setFlagMode(on) {
+  flagMode = on;
+  const btn = $('#btn-flag');
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  $('#grid-wrap').classList.toggle('flag-mode', on);
+}
+
+// Casas grandes o bastante para o dedo: no facil cabem na largura da tela,
+// nos outros o tabuleiro rola e as casas ficam com pelo menos 40px.
+function sizeGrid() {
+  const grid = screens.gridEl;
+  const cols = session.currentGame && session.currentGame.width;
+  if (!grid || !cols) return;
+  const wrapW = $('#grid-wrap').clientWidth;
+  const fit = wrapW ? Math.floor((wrapW - 14 - 2 * (cols - 1)) / cols) : 40;
+  const auto = cols <= 9 ? Math.min(56, Math.max(30, fit)) : Math.min(48, Math.max(40, fit));
+  // o jogador ajusta com os botoes − / + (cada passo = 6px), e o nivel fica salvo
+  const step = clampZoom(prefs.mineZoom || 0);
+  const size = Math.min(80, Math.max(24, auto + step * ZOOM_STEP_PX));
+  grid.style.setProperty('--cell', size + 'px');
+  $('#btn-zoom-out').disabled = step <= ZOOM_MIN;
+  $('#btn-zoom-in').disabled = step >= ZOOM_MAX || size >= 80;
+}
+const ZOOM_STEP_PX = 6, ZOOM_MIN = -2, ZOOM_MAX = 8;
+function clampZoom(n) { return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(n))); }
+function changeZoom(delta) {
+  prefs.mineZoom = clampZoom((prefs.mineZoom || 0) + delta);
+  savePrefs(prefs);
+  sizeGrid();
 }
 
 function openCellEl(el) {
@@ -1109,6 +1125,10 @@ async function init() {
   });
 
   $('#btn-hint').addEventListener('click', () => doAction({ type: 'dica' }));
+  $('#btn-flag').addEventListener('click', () => setFlagMode(!flagMode));
+  $('#btn-zoom-out').addEventListener('click', () => changeZoom(-1));
+  $('#btn-zoom-in').addEventListener('click', () => changeZoom(1));
+  window.addEventListener('resize', sizeGrid);
   $('#btn-restart').addEventListener('click', () => { restartCurrentMatch(); persistSession(); renderGameScreen(); });
   $('#btn-result-restart').addEventListener('click', () => { hideResultOverlay(); restartCurrentMatch(); persistSession(); renderGameScreen(); });
   $('#btn-result-next').addEventListener('click', () => { hideResultOverlay(); advanceMatch(); });

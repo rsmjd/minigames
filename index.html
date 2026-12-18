@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Minigames</title>
-<link rel="stylesheet" href="css/style.css?v=15" />
+<link rel="stylesheet" href="css/style.css?v=17" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-512.png" />
@@ -228,11 +228,17 @@
         <span id="match-indicator"></span>
         <span id="mines-left"></span>
         <span id="timer">0</span>
+        <button id="btn-flag" class="flag-toggle" aria-pressed="false">🚩 <span data-i18n="flagMode">Bandeira</span></button>
         <button id="btn-hint" data-i18n="hint">Dica</button>
         <button id="btn-restart" data-i18n="restart">Reiniciar</button>
       </div>
     </header>
-    <p class="howto-caption" data-i18n="howToPlay">Toque para abrir • Segure a casa para marcar bandeira</p>
+    <p class="howto-caption" data-i18n="howToPlay">Toque para abrir • Ligue 🚩 Bandeira para marcar</p>
+    <div class="zoom-bar">
+      <button id="btn-zoom-out" aria-label="Diminuir casas">−</button>
+      <span class="zoom-label" aria-hidden="true">🔍 <span data-i18n="zoomLabel">Tamanho</span></span>
+      <button id="btn-zoom-in" aria-label="Aumentar casas">+</button>
+    </div>
     <div id="grid-wrap" class="grid-wrap">
       <div id="grid" class="grid"></div>
     </div>
@@ -283,6 +289,6 @@
   </section>
 
 </main>
-<script type="module" src="js/app.js?v=25"></script>
+<script type="module" src="js/app.js?v=27"></script>
 </body>
 </html>
