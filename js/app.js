@@ -568,7 +568,7 @@ function setFlagMode(on) {
 // nos outros o tabuleiro rola e as casas ficam com pelo menos 40px.
 function sizeGrid() {
   const grid = screens.gridEl;
-  const cols = session.currentGame && session.currentGame.width;
+  const cols = session && session.currentGame && session.currentGame.width;
   if (!grid || !cols) return;
   const wrapW = $('#grid-wrap').clientWidth;
   const fit = wrapW ? Math.floor((wrapW - 14 - 2 * (cols - 1)) / cols) : 40;
