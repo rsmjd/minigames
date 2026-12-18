@@ -588,3 +588,16 @@ select {
 #screen-scoreboard { width: 100%; }
 
 .tutorial-overlay { z-index: 250; }
+
+/* Campo Minado: tela inicial com seletores segmentados */
+.start-panel {
+  width: 100%; display: flex; flex-direction: column; gap: 0.8rem;
+  background: var(--panel); border: 1px solid var(--neon-soft); border-radius: 18px; padding: 0.8rem;
+}
+.seg { gap: 0.25rem; padding: 0.25rem; background: #0a0d1e; border: 1px solid #2a3360; border-radius: 999px; }
+.seg .mode-btn { border: none; background: transparent; box-shadow: none; min-height: 48px; border-radius: 999px; }
+.seg .mode-btn.active { background: linear-gradient(135deg, #00e5ff33, #ff2bd633); color: var(--neon); box-shadow: inset 0 0 0 1px var(--neon-soft); }
+.seg .mode-btn.diff-btn { align-items: center; justify-content: center; text-align: center; }
+.start-play { width: 100%; justify-content: center; min-height: 56px; font-size: 1.15rem; margin-top: 0.4rem; }
+.start-score { width: 100%; justify-content: center; min-height: 48px; }
+#screen-start { gap: 0.9rem; }

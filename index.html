@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Minigames</title>
-<link rel="stylesheet" href="css/style.css?v=19" />
+<link rel="stylesheet" href="css/style.css?v=20" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-512.png" />
@@ -212,23 +212,22 @@
 
     <h1 class="banner-title" data-i18n="title">Campo Minado</h1>
 
-    <div class="mode-select" id="mode-select">
-      <button class="mode-btn active" data-mode="livre"><span>🔓</span> <span data-i18n="modeFree">Livre</span></button>
-      <button class="mode-btn" data-mode="contra_tempo"><span>⏱️</span> <span data-i18n="modeTimed">Contra o Tempo</span></button>
+    <div class="start-panel">
+      <div class="mode-select seg" id="mode-select">
+        <button class="mode-btn active" data-mode="livre"><span>🔓</span> <span data-i18n="modeFree">Livre</span></button>
+        <button class="mode-btn" data-mode="contra_tempo"><span>⏱️</span> <span data-i18n="modeTimed">Contra o Tempo</span></button>
+      </div>
+
+      <div class="mode-select seg" id="difficulty-select">
+        <button class="mode-btn diff-btn" data-diff="facil"><span data-i18n="difficultyEasy">Fácil</span><span class="mode-btn-sub diff-mines-n"></span></button>
+        <button class="mode-btn diff-btn" data-diff="medio"><span data-i18n="difficultyMedium">Médio</span><span class="mode-btn-sub diff-mines-n"></span></button>
+        <button class="mode-btn diff-btn" data-diff="dificil"><span data-i18n="difficultyHard">Difícil</span><span class="mode-btn-sub diff-mines-n"></span></button>
+      </div>
     </div>
 
-    <div class="mode-select" id="difficulty-select">
-      <button class="mode-btn diff-btn" data-diff="facil"><span data-i18n="difficultyEasy">Fácil</span><span class="mode-btn-sub diff-mines-n"></span></button>
-      <button class="mode-btn diff-btn" data-diff="medio"><span data-i18n="difficultyMedium">Médio</span><span class="mode-btn-sub diff-mines-n"></span></button>
-      <button class="mode-btn diff-btn" data-diff="dificil"><span data-i18n="difficultyHard">Difícil</span><span class="mode-btn-sub diff-mines-n"></span></button>
-    </div>
+    <button id="btn-play" class="primary pill-btn start-play"><span>▶</span> <span data-i18n="play">Jogar</span></button>
 
-    <button id="btn-play" class="primary pill-btn"><span>▶</span> <span data-i18n="play">Jogar</span></button>
-
-    <div class="start-footer">
-      <button id="btn-scoreboard" class="pill-btn"><span>🏆</span> <span data-i18n="scoreboard">Placar</span></button>
-      <button id="btn-settings" class="pill-btn"><span>⚙️</span> <span data-i18n="settings">Configurações</span></button>
-    </div>
+    <button id="btn-scoreboard" class="pill-btn start-score"><span>🏆</span> <span data-i18n="scoreboard">Placar</span></button>
   </section>
 
   <section id="screen-game" class="screen">
@@ -301,7 +300,7 @@
   </section>
 
 </main>
-<script type="module" src="js/app.js?v=29"></script>
+<script type="module" src="js/app.js?v=30"></script>
 </body>
 </html>
 

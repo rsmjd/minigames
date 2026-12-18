@@ -1043,8 +1043,7 @@ async function init() {
   });
   $('#btn-scoreboard').addEventListener('click', () => { renderScoreboard(); showScreen('scoreboard'); });
   let settingsReturn = 'start';
-  $('#btn-settings').addEventListener('click', () => { settingsReturn = 'start'; showScreen('settings'); });
-  $('#btn-hub-settings').addEventListener('click', () => { settingsReturn = 'hub'; showScreen('settings'); });
+    $('#btn-hub-settings').addEventListener('click', () => { settingsReturn = 'hub'; showScreen('settings'); });
   $('#btn-scoreboard-back').addEventListener('click', () => showScreen('hub'));
   $('#btn-settings-back').addEventListener('click', () => showScreen(settingsReturn));
 
