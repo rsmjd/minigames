@@ -742,6 +742,14 @@ function updateSnakeGrid() {
   $('#snake-best').textContent = `${loadGameScore('snake', DIFF_SCORE_DEFAULTS)[snakeDifficulty]}`;
   const seconds = snakeStartTime ? Math.floor((Date.now() - snakeStartTime) / 1000) : 0;
   $('#snake-time').textContent = `${seconds}s`;
+  updateSnakeLock();
+}
+// partida em andamento (ja se moveu e nao perdeu): trava dificuldade e reiniciar
+function snakeInProgress() { return !!snakeStartTime && !snakeGame.gameOver; }
+function updateSnakeLock() {
+  const lock = snakeInProgress();
+  document.querySelectorAll('#snake-diff-select .mode-btn, #btn-snake-restart').forEach((b) => { b.disabled = lock; });
+  $('#snake-diff-select').classList.toggle('locked', lock);
 }
 function stopSnakeTimer() { if (snakeTimer) clearInterval(snakeTimer); snakeTimer = null; }
 function startSnake() {
@@ -769,6 +777,7 @@ function setSnakeDir(dir) {
   snakeGame = setSnakeDirection(snakeGame, dir);
   if (!snakeStartTime) snakeStartTime = Date.now();
   if (!snakeTimer && !snakeGame.gameOver) snakeTimer = setInterval(snakeTick, SNAKE_SPEEDS[snakeDifficulty]);
+  updateSnakeLock();
 }
 
 // ----- 2048 -----
@@ -1135,6 +1144,7 @@ async function init() {
   });
   document.querySelectorAll('#snake-diff-select .mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (snakeInProgress()) return;
       snakeDifficulty = btn.dataset.diff;
       document.querySelectorAll('#snake-diff-select .mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
       startSnake();
@@ -1277,7 +1287,7 @@ async function init() {
   $('#sudoku-numpad').appendChild(eraseBtn);
 
   $('#btn-back-snake').addEventListener('click', () => { stopSnakeTimer(); showScreen('hub'); });
-  $('#btn-snake-restart').addEventListener('click', startSnake);
+  $('#btn-snake-restart').addEventListener('click', () => { if (!snakeInProgress()) startSnake(); });
   $('#snake-up').addEventListener('click', () => setSnakeDir({ x: 0, y: -1 }));
   $('#snake-down').addEventListener('click', () => setSnakeDir({ x: 0, y: 1 }));
   $('#snake-left').addEventListener('click', () => setSnakeDir({ x: -1, y: 0 }));

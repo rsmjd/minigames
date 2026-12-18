@@ -746,3 +746,6 @@ select {
 .stats-panel .stat-icon { font-size: 1.3rem; }
 .stats-panel .stat { justify-content: center; }
 #screen-scoreboard .game-header, #screen-settings .game-header { margin-bottom: 0.6rem; }
+
+.mode-select.locked, .game-header .icon-tool:disabled { opacity: 0.4; }
+.mode-select.locked .mode-btn, .game-header .icon-tool:disabled { cursor: not-allowed; }
