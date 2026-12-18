@@ -498,3 +498,93 @@ select {
 #screen-game .howto-caption { margin: 0.4rem 0; }
 #grid-wrap { max-height: max(18rem, calc(100dvh - 15rem)); }
 .grid-wrap.flag-mode { border-color: var(--accent); box-shadow: 0 0 20px var(--accent); }
+
+/* ===== revisao de menus/tamanhos (celular) ===== */
+:root { --appw: min(100vw, 640px); }
+
+/* botao ☰ fixo no canto + painel do menu */
+.menu-fab {
+  position: fixed; top: 0.6rem; right: 0.6rem; z-index: 200;
+  width: 44px; height: 44px; padding: 0; font-size: 1.4rem; line-height: 1;
+  border-radius: 999px; background: var(--panel); border: 1px solid var(--neon-soft);
+  box-shadow: 0 0 10px #00000055;
+}
+.menu-sheet[hidden] { display: none; }
+.menu-sheet { position: fixed; inset: 0; z-index: 300; display: flex; align-items: flex-end; justify-content: center; }
+.menu-backdrop { position: absolute; inset: 0; background: #03040ccc; }
+.menu-panel {
+  position: relative; width: 100%; max-width: 640px;
+  display: flex; flex-direction: column; gap: 0.6rem;
+  padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  background: var(--panel); border: 1px solid var(--neon-soft); border-bottom: none;
+  border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px #000000aa;
+  animation: menuUp 0.18s ease-out;
+}
+@keyframes menuUp { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.menu-lang { display: flex; gap: 0.5rem; }
+.menu-lang-btn, .menu-item { min-height: 52px; font-size: 1rem; font-weight: 700; border-radius: 14px; }
+.menu-lang-btn { flex: 1; color: var(--muted); }
+.menu-lang-btn.active { color: var(--neon); background: #ffffff0d; box-shadow: 0 0 10px var(--neon-soft); }
+.menu-item { display: flex; align-items: center; gap: 0.7rem; justify-content: flex-start; padding: 0 1rem; text-align: left; }
+.menu-item[hidden] { display: none; }
+.menu-item span:first-child { font-size: 1.3rem; width: 1.6rem; text-align: center; }
+.menu-close { color: var(--muted); }
+
+/* area de toque minima de ~44px nos controles principais */
+.pill-btn, .mode-btn, .game-header-stats button, .start-footer button,
+#screen-settings button, #screen-scoreboard button, #screen-sessionend button,
+.result-actions button, button.primary { min-height: 44px; }
+.mode-btn { padding: 0.5rem 0.4rem; font-size: 0.9rem; }
+.tutorial-close { width: 44px; height: 44px; top: 0.2rem; right: 0.2rem; font-size: 1.3rem; }
+
+/* o botao ☰ ocupa o canto direito: o cabecalho dos jogos e o topo do menu dos jogos deixam espaco */
+.screen { padding-top: 3.4rem; }
+#screen-game { padding-top: 0.6rem; }
+.game-header-top { justify-content: space-between; padding-right: 3.4rem; min-height: 44px; align-items: center; }
+.top-bar { padding-right: 3.4rem; min-height: 44px; }
+#screen-hub.active { padding-top: 3rem; justify-content: flex-start; min-height: calc(100dvh - 2rem); }
+#screen-hub .game-grid { margin-top: auto; }
+#screen-hub .bottom-nav { margin-top: auto; }
+.game-header { gap: 0.4rem; }
+.game-header-stats button { font-weight: 700; }
+
+/* cabecalho dos outros jogos: sem espaco sobrando */
+#screen-snake, #screen-sudoku, #screen-2048, #screen-ttt, #screen-memory { padding-top: 0.6rem; gap: 0.6rem; }
+
+/* tabuleiros que se ajustam a largura da tela */
+.sudoku-grid { grid-template-columns: repeat(9, var(--sc)); --sc: min(44px, calc((var(--appw) - 2rem - 20px) / 9)); }
+.sudoku-cell { width: var(--sc); height: var(--sc); font-size: 1.1rem; }
+.numpad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; width: 100%; max-width: 360px; }
+.numpad button { width: 100%; height: 48px; font-size: 1.15rem; }
+
+.t2048-grid { --tile: min(84px, calc((var(--appw) - 2rem - 14px - (var(--n, 4) - 1) * 6px) / var(--n, 4))); grid-template-columns: repeat(var(--n, 4), var(--tile)); }
+.t2048-cell { width: var(--tile); height: var(--tile); }
+
+.ttt-grid { --tile: min(104px, calc((var(--appw) - 2rem - 20px) / 3)); grid-template-columns: repeat(3, var(--tile)); }
+.ttt-cell { width: var(--tile); height: var(--tile); font-size: 2.2rem; }
+
+.memory-grid { --tile: min(84px, calc((var(--appw) - 2rem - 14px - 18px) / 4)); grid-template-columns: repeat(4, var(--tile)); }
+.memory-card { width: var(--tile); height: var(--tile); font-size: 1.8rem; }
+
+#snake-grid { --cell: min(30px, calc((var(--appw) - 2rem - 16px) / 14 - 2px), calc((100dvh - 27rem) / 14 - 2px)); }
+@media (max-width: 420px) { #snake-grid { --cell: min(30px, calc((var(--appw) - 2rem - 16px) / 14 - 2px), calc((100dvh - 27rem) / 14 - 2px)); } }
+
+/* direcional: botoes maiores, mais juntos */
+.dpad { gap: 0.3rem; }
+.dpad-row { gap: 1.6rem; }
+.dpad button { width: 56px; height: 56px; font-size: 1.3rem; }
+
+/* configuracoes */
+#screen-settings { align-items: stretch; max-width: 480px; width: 100%; margin: 0 auto; }
+#screen-settings h2, #screen-scoreboard h2 { text-align: center; margin: 0.2rem 0; }
+.toggle {
+  display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center;
+  width: 100%; min-height: 56px; padding: 0.4rem 1rem; gap: 1rem; font-size: 1.05rem;
+  background: var(--panel); border: 1px solid var(--neon-soft); border-radius: 14px;
+}
+.toggle input[type="checkbox"] { width: 1.6rem; height: 1.6rem; accent-color: var(--neon); flex: none; }
+.volume-row { flex-direction: row; }
+.volume-row input[type="range"] { flex: 1; width: auto; max-width: 220px; height: 32px; accent-color: var(--neon); }
+#screen-scoreboard { width: 100%; }
+
+.tutorial-overlay { z-index: 250; }

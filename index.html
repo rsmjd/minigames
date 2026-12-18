@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
 <title>Minigames</title>
-<link rel="stylesheet" href="css/style.css?v=18" />
+<link rel="stylesheet" href="css/style.css?v=19" />
 <link rel="manifest" href="manifest.json" />
 <link rel="icon" href="icons/icon-192.png" />
 <link rel="apple-touch-icon" href="icons/icon-512.png" />
@@ -13,11 +13,24 @@
 <body>
 <main id="app">
 
-  <div class="field lang-pill lang-switcher">
-    <select id="lang-select">
-      <option value="pt">🇧🇷 Português</option>
-      <option value="en">🇺🇸 English</option>
-    </select>
+  <!-- menu geral (botão ☰ no canto): idioma, início, configurações e placar -->
+  <button id="btn-menu" class="menu-fab" aria-label="Menu" aria-haspopup="dialog" aria-expanded="false">☰</button>
+  <div id="menu-sheet" class="menu-sheet" hidden>
+    <div id="menu-backdrop" class="menu-backdrop"></div>
+    <div class="menu-panel" role="dialog" aria-label="Menu">
+      <select id="lang-select" hidden>
+        <option value="pt">🇧🇷 Português</option>
+        <option value="en">🇺🇸 English</option>
+      </select>
+      <div class="menu-lang" role="group" aria-label="Idioma / Language">
+        <button type="button" class="menu-lang-btn" data-lang="pt">🇧🇷 Português</button>
+        <button type="button" class="menu-lang-btn" data-lang="en">🇺🇸 English</button>
+      </div>
+      <button type="button" id="menu-home" class="menu-item"><span>🏠</span> <span data-i18n="menuHome">Início</span></button>
+      <button type="button" id="menu-scoreboard" class="menu-item"><span>🏆</span> <span data-i18n="scoreboard">Placar</span></button>
+      <button type="button" id="menu-settings" class="menu-item"><span>⚙️</span> <span data-i18n="settings">Configurações</span></button>
+      <button type="button" id="menu-close" class="menu-item menu-close"><span>✕</span> <span data-i18n="menuClose">Fechar</span></button>
+    </div>
   </div>
 
   <section id="screen-identity" class="screen active">
@@ -288,6 +301,7 @@
   </section>
 
 </main>
-<script type="module" src="js/app.js?v=28"></script>
+<script type="module" src="js/app.js?v=29"></script>
 </body>
 </html>
+

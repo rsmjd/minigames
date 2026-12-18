@@ -660,7 +660,7 @@ function setSnakeDir(dir) {
 function render2048() {
   const grid = $('#t2048-grid');
   grid.innerHTML = '';
-  grid.style.gridTemplateColumns = `repeat(${game2048.size}, 60px)`;
+  grid.style.setProperty('--n', game2048.size); // largura das casas calculada no CSS (--tile)
   game2048.grid.forEach((row) => row.forEach((v) => {
     const el = document.createElement('div');
     el.className = 't2048-cell';
@@ -1047,6 +1047,66 @@ async function init() {
   $('#btn-hub-settings').addEventListener('click', () => { settingsReturn = 'hub'; showScreen('settings'); });
   $('#btn-scoreboard-back').addEventListener('click', () => showScreen('hub'));
   $('#btn-settings-back').addEventListener('click', () => showScreen(settingsReturn));
+
+  // ----- menu geral (botao ☰): idioma, inicio, configuracoes, placar -----
+  const menuSheet = $('#menu-sheet');
+  const menuBtn = $('#btn-menu');
+  const GAME_KEYS = ['snake', 'sudoku', '2048', 'ttt', 'memory', 'game'];
+  const BACK_SELECTOR = '#btn-back-game, #btn-start-back, #btn-back-snake, #btn-back-sudoku, #btn-back-2048, #btn-back-ttt, #btn-back-memory, #btn-settings-back, #btn-scoreboard-back';
+  const activeKey = () => Object.keys(screens).find((k) => screens[k] && screens[k].classList && screens[k].classList.contains('active'));
+  function openMenu() {
+    const k = activeKey();
+    const inGame = GAME_KEYS.includes(k);
+    $('#menu-home').hidden = k === 'hub' || k === 'identity';
+    $('#menu-scoreboard').hidden = inGame || k === 'identity' || k === 'scoreboard';
+    $('#menu-settings').hidden = k === 'identity' || k === 'settings';
+    document.querySelectorAll('.menu-lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === prefs.lang));
+    menuSheet.hidden = false;
+    menuBtn.setAttribute('aria-expanded', 'true');
+  }
+  function closeMenu() {
+    menuSheet.hidden = true;
+    menuBtn.setAttribute('aria-expanded', 'false');
+  }
+  // volta uma tela (usado pelo botao voltar do Android); false se ja esta no inicio
+  function goBackOne() {
+    const k = activeKey();
+    if (!k || k === 'hub' || k === 'identity') return false;
+    const back = screens[k].querySelector(BACK_SELECTOR);
+    if (back) back.click(); else showScreen('hub');
+    return true;
+  }
+  menuBtn.addEventListener('click', () => (menuSheet.hidden ? openMenu() : closeMenu()));
+  $('#menu-backdrop').addEventListener('click', closeMenu);
+  $('#menu-close').addEventListener('click', closeMenu);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !menuSheet.hidden) closeMenu(); });
+  document.querySelectorAll('.menu-lang-btn').forEach((b) => b.addEventListener('click', () => {
+    const sel = $('#lang-select');
+    sel.value = b.dataset.lang;
+    sel.dispatchEvent(new Event('change'));
+    document.querySelectorAll('.menu-lang-btn').forEach((x) => x.classList.toggle('active', x === b));
+  }));
+  $('#menu-home').addEventListener('click', () => {
+    closeMenu();
+    if ($('#tutorial-overlay').classList.contains('show')) hideTutorial();
+    for (let i = 0; i < 4 && activeKey() !== 'hub'; i++) { if (!goBackOne()) break; }
+  });
+  $('#menu-settings').addEventListener('click', () => {
+    closeMenu();
+    settingsReturn = activeKey() || 'hub';
+    showScreen('settings');
+  });
+  $('#menu-scoreboard').addEventListener('click', () => { closeMenu(); renderScoreboard(); showScreen('scoreboard'); });
+
+  // botao voltar do Android (Capacitor): fecha menu/tutorial, volta uma tela, e no inicio sai do app
+  const capApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (capApp && capApp.addListener) {
+    capApp.addListener('backButton', () => {
+      if (!menuSheet.hidden) { closeMenu(); return; }
+      if ($('#tutorial-overlay').classList.contains('show')) { hideTutorial(); return; }
+      if (!goBackOne()) capApp.exitApp();
+    });
+  }
   $('#btn-back-game').addEventListener('click', () => { stopTimer(); showScreen('start'); });
   $('#btn-tutorial').addEventListener('click', () => showTutorial('campoMinado'));
   $('#btn-tutorial-snake').addEventListener('click', () => showTutorial('snake'));
@@ -1158,4 +1218,6 @@ async function init() {
 
 init();
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+// No app Android (Capacitor) os arquivos ja ficam dentro do app: sem service worker.
+const noApp = !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+if (noApp && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
